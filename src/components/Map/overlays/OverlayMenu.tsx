@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Layers, Crosshair, WifiOff, Siren, Gem, ArrowLeftRight, Plane, TriangleAlert, Ship, Flame, Newspaper, Landmark, Swords, Radiation, Ban, Video, Zap, Radar, Tent, Droplet, Fuel, Anchor, Cable, SatelliteDish, Hourglass, Factory, Waves, Hexagon, Palette, Server, type LucideIcon } from 'lucide-react'
+import { Layers, Crosshair, WifiOff, Siren, Gem, ArrowLeftRight, Plane, TriangleAlert, Ship, Flame, Newspaper, Landmark, Swords, Radiation, Ban, Zap, Radar, Tent, Droplet, Fuel, Anchor, Cable, SatelliteDish, Hourglass, Factory, Waves, Hexagon, Palette, Server, type LucideIcon } from 'lucide-react'
 import { LAYER_SECTIONS, MAP_ONLY, MAP_ONLY_NOTE } from '../../../utils/layerSections'
 import { PIPELINE_COLORS } from '../../../services/pipelines'
 import type { PanelState } from '../../../types'
@@ -19,7 +19,6 @@ const OVERLAY_ITEMS: Record<keyof PanelState, { label: string; icon: LucideIcon;
   military: { label: 'Military bases', icon: Swords, color: '#ff2244' },
   nuclear: { label: 'Nuclear sites', icon: Radiation, color: '#ffcc00' },
   sanctions: { label: 'Sanctions', icon: Ban, color: '#ff3344' },
-  cameras: { label: 'Webcams', icon: Video, color: '#aa88ff' },
   infrastructure: { label: 'Power plants & infra', icon: Zap, color: '#ff8800' },
   airspace: { label: 'Low air traffic', icon: Radar, color: '#44aaff' },
   humanitarian: { label: 'Displacement', icon: Tent, color: '#ff6688' },

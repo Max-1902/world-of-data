@@ -56,7 +56,7 @@ const INFRA_GROUP: (keyof PanelState)[] = ['nuclear', 'pipelines', 'datacenters'
 
 const DEFAULT_PANEL_STATE: PanelState = {
   flights: true, crises: true, news: false, stocks: true, wildfires: true,
-  military: false, nuclear: false, sanctions: false, cameras: false,
+  military: false, nuclear: false, sanctions: false,
   infrastructure: false, airspace: false, humanitarian: false, vessels: false,
   oil: false, gas: false, gpsjam: false, ports: false, pipelines: false,
   chokepoints: false, supplychain: false, shippingDensity: false,
@@ -370,7 +370,6 @@ export default function App() {
       showMilitary={panelState.military}
       showNuclear={panelState.nuclear}
       showSanctions={panelState.sanctions}
-      showCameras={panelState.cameras}
       showInfrastructure={panelState.infrastructure}
       showDatacenters={panelState.datacenters}
       showAirspace={panelState.airspace}
@@ -411,7 +410,7 @@ export default function App() {
   const homeMapView = cloneElement(mapView, {
     showFlights: false, showCrises: false, showNews: false, showStocks: false,
     showWildfires: false, showMilitary: false, showNuclear: false, showSanctions: false,
-    showCameras: false, showInfrastructure: false, showDatacenters: false, showAirspace: false,
+    showInfrastructure: false, showDatacenters: false, showAirspace: false,
     showHumanitarian: false, showVessels: false, showOil: false, showGas: false, showGPSJam: false,
     showPorts: false, showPipelines: false, showChokepoints: false, showSupplyChain: false,
     showShippingDensity: false, showOutages: false, showDisasters: false, showResources: false,

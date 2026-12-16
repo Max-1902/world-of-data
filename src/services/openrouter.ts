@@ -427,7 +427,6 @@ DASHBOARD LAYERS (what the map can show — their data is NOT in this context un
   Military bases & nuclear facilities (curated, not individually re-verified)
   Energy infrastructure (curated dams/LNG/refineries; WRI power plants, 2021 vintage, no operating status)
   Airspace low-traffic heuristic (hand-drawn FIR boxes vs hand-set references; not NOTAMs, not closures)
-  Public webcams (third-party listings)
   ${resourceCapabilitySummary()}
 ===================================================`
 }

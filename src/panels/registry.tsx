@@ -24,8 +24,7 @@ const SanctionsPanel = lazy(() => import('../components/panels/SecurityPanels').
 const MilitaryPanel = lazy(() => import('../components/panels/SecurityPanels').then(m => ({ default: m.MilitaryPanel })))
 const NuclearPanel = lazy(() => import('../components/panels/SecurityPanels').then(m => ({ default: m.NuclearPanel })))
 const AirspacePanel = lazy(() => import('../components/panels/SecurityPanels').then(m => ({ default: m.AirspacePanel })))
-const USWebcamsPanel = lazy(() => import('../components/panels/WebcamPanels').then(m => ({ default: m.USWebcamsPanel })))
-const LiveFeedPanel = lazy(() => import('../components/panels/WebcamPanels').then(m => ({ default: m.LiveFeedPanel })))
+const LiveFeedPanel = lazy(() => import('../components/panels/LiveFeedPanel').then(m => ({ default: m.LiveFeedPanel })))
 const GlobalEconomyPanel = lazy(() => import('../components/panels/EconomyPanels').then(m => ({ default: m.GlobalEconomyPanel })))
 const ResourcesPanel = lazy(() => import('../components/panels/EconomyPanels').then(m => ({ default: m.ResourcesPanel })))
 const MilitaryInstallationsByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.MilitaryInstallationsByCountryPanel })))
@@ -271,11 +270,6 @@ const PANELS: PanelDef[] = [
     dotColor: 'red', desc: 'Live news broadcasts — CNN, FOX, NBC, CBS, Euronews, DW, Sky News, France 24',
     render: () => <LiveFeedPanel />,
   },
-  {
-    id: 'webcams', title: 'US Webcams', group: 'news', section: 'video', map: ['cameras'], sources: [{ name: 'SkylineWebcams and EarthCam listings (curated)' }],
-    dotColor: 'grn', desc: 'SkylineWebcams & EarthCam — live US grid',
-    render: () => <USWebcamsPanel />,
-  },
 ]
 
 /* ── Lookup helpers ────────────────────────────────────────────────────────── */
@@ -323,7 +317,7 @@ export const GROUP_SECTIONS: Record<PanelGroup, PanelSection[]> = {
   ],
   news: [
     { id: 'reporting', title: 'Reporting', desc: 'Aggregated open-source news, and a briefing filtered by your current search.' },
-    { id: 'video', title: 'Live video', desc: 'Live news broadcasts and public webcams.' },
+    { id: 'video', title: 'Live video', desc: 'Live news broadcasts.' },
   ],
 }
 

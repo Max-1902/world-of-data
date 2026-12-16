@@ -33,7 +33,7 @@ function paint(id: string, r: Rect) {
   el.style.left = `${r.x}px`; el.style.top = `${r.y}px`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`
 }
 
-/** Track a mouse drag on window; iframes (webcams) stop swallowing the pointer while it runs. */
+/** Track a mouse drag on window; iframes (live video) stop swallowing the pointer while it runs. */
 function track(onMove: (e: MouseEvent) => void, onUp: (e: MouseEvent) => void) {
   document.body.classList.add('pw-dragging')
   const up = (e: MouseEvent) => {

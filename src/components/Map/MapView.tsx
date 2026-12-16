@@ -6,7 +6,6 @@ import {
   addAllLayers,
   type CountryAnalyticsView,
   useAirspaceData,
-  useCameraMarkers,
   useChokepointData,
   useCountryAnalyticsLayer,
   useDatacenterData,
@@ -56,7 +55,7 @@ export default function MapView({
   onFlightClick, onCrisisClick,
   fires, showWildfires,
   showMilitary, showNuclear, showSanctions,
-  showCameras, showInfrastructure, showDatacenters, showAirspace, showHumanitarian,
+  showInfrastructure, showDatacenters, showAirspace, showHumanitarian,
   vessels, showVessels, showOil, showGas, showGPSJam, gpsJam, showPorts, showPipelines,
   showChokepoints, showSupplyChain, showShippingDensity,
   outages, radarOutages, showOutages, disasterAlerts, showDisasters, showResources, showTradeStats,
@@ -191,7 +190,6 @@ export default function MapView({
   const { countryData, countryShading, shading } = useCountryAnalyticsLayer(handle, { showCountryAnalytics })
   const { analytics, hexSlice } = useHazardHexLayer(handle, { showAnalyticsHex })
   useMapResize(handle, { deepstateMode })
-  useCameraMarkers(handle, { showCameras })
   useViewMode(handle, { viewMode })
   useEffect(() => {
     if (mapReady) mapRef.current?.setProjection(projectionMode)

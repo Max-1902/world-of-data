@@ -67,7 +67,6 @@ export interface PanelState {
   military:  boolean
   nuclear:   boolean
   sanctions: boolean
-  cameras:        boolean
   infrastructure: boolean
   airspace:       boolean
   humanitarian:   boolean

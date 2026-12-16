@@ -11,7 +11,7 @@ export const LAYER_SECTIONS = [
   { title: 'ENERGY & RESOURCES',     keys: ['oil', 'gas', 'pipelines', 'infrastructure', 'resources', 'supplychain', 'datacenters'] },
   { title: 'SECURITY & SANCTIONS',   keys: ['sanctions', 'military', 'nuclear', 'airspace'] },
   { title: 'EVENTS & DISRUPTIONS',   keys: ['crises', 'disasters', 'outages', 'humanitarian', 'gpsjam', 'wildfires', 'analyticsHex', 'news'] },
-  { title: 'LIVE TRACKING & VIDEO',  keys: ['flights', 'cameras'] },
+  { title: 'LIVE TRACKING',          keys: ['flights'] },
 ] as const satisfies readonly { title: string; keys: readonly (keyof PanelState)[] }[]
 
 /**
@@ -19,7 +19,7 @@ export const LAYER_SECTIONS = [
  * 2026-10-16 by import: each is used only by its own layer, or by a panel that lists the same points). They sit in
  * their theme but carry a "map only" tag, so a reader knows nothing on the dashboard computes from them.
  */
-export const MAP_ONLY: ReadonlySet<keyof PanelState> = new Set<keyof PanelState>(['vessels', 'cameras', 'supplychain', 'pipelines', 'datacenters', 'shippingDensity'])
+export const MAP_ONLY: ReadonlySet<keyof PanelState> = new Set<keyof PanelState>(['vessels', 'supplychain', 'pipelines', 'datacenters', 'shippingDensity'])
 export const MAP_ONLY_NOTE = 'Map only: plotted, not analysed. Nothing on the dashboard computes from this layer.'
 
 // Compile-time guarantee: adding a layer to PanelState without placing it in a section is a type error.

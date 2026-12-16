@@ -34,7 +34,6 @@ const LAYERS_CONFIG: { id: keyof PanelState; label: string; color: string; tag: 
   { id: 'sanctions', label: 'SANCTIONED STATES',     color: 'var(--red)', tag: 'SAN' },
   { id: 'news',      label: 'MEDIA SIGNALS',         color: 'var(--series-5)', tag: 'SIG' },
   { id: 'stocks',    label: 'FINANCIAL CENTRES',     color: 'var(--accent)', tag: 'FIN' },
-  { id: 'cameras',        label: 'LIVE CAMERAS',          color: 'var(--accent)', tag: 'CAM' },
   { id: 'infrastructure', label: 'CRITICAL INFRASTRUCTURE',color: 'var(--amber)', tag: 'CI' },
   { id: 'airspace',       label: 'AIRSPACE RESTRICTIONS', color: 'var(--red)', tag: 'FIR' },
   { id: 'humanitarian',  label: 'HUMANITARIAN OPS',      color: 'var(--accent)', tag: 'HUM' },

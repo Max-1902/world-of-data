@@ -10,7 +10,6 @@ export const LAYER_IDS: { id: keyof PanelState; label: string; desc: string }[] 
   { id: 'military', label: 'MILITARY', desc: 'Known military bases' },
   { id: 'nuclear', label: 'NUCLEAR', desc: 'Nuclear facilities' },
   { id: 'sanctions', label: 'SANCTIONS', desc: 'Sanctioned countries' },
-  { id: 'cameras', label: 'CAMERAS', desc: 'Live webcam feeds' },
   { id: 'infrastructure', label: 'INFRA', desc: 'Energy infrastructure' },
   { id: 'airspace', label: 'AIRSPACE', desc: 'Low-traffic heuristic over FIR boxes (not NOTAMs)' },
   { id: 'humanitarian', label: 'HUMANITARIAN', desc: 'UNHCR displacement data' },

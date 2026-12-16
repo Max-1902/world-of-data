@@ -63,7 +63,6 @@ export function addAllLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
 }
 
 export { useAirspaceData } from './airspace'
-export { useCameraMarkers } from './cameras'
 export { useChokepointData } from './chokepoints'
 export { useCountryAnalyticsLayer } from './countryAnalytics'
 export { useDatacenterData } from './datacenters'

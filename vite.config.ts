@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 import { apiDevPlugin } from './vite.api-dev'
 
-const STATIC_DATA = /\/src\/services\/(military|tradeStats|earthcam|ports|unhcr|oilgas|resources|sanctions|supplychain|usWebcams)\.ts$/
+const STATIC_DATA = /\/src\/services\/(military|tradeStats|ports|unhcr|oilgas|resources|sanctions|supplychain)\.ts$/
 
 // Local dev: `npm run dev` serves the /api/*.ts functions itself via apiDevPlugin
 // (vite.api-dev.ts), reading server-only keys from .env — no Vercel CLI needed.

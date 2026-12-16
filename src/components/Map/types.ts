@@ -37,7 +37,6 @@ export interface MapViewProps {
   showMilitary:  boolean
   showNuclear:   boolean
   showSanctions:     boolean
-  showCameras:        boolean
   showInfrastructure: boolean
   showDatacenters:    boolean
   showAirspace:       boolean

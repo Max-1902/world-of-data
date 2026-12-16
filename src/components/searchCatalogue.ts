@@ -38,7 +38,6 @@ export const PANEL_ALIASES: Record<string, string> = {
   news: 'news headlines signals',
   brief: 'briefing summary news',
   livefeed: 'tv video broadcast live',
-  webcams: 'cameras webcam',
   layers: 'layers overlays map',
 }
 
