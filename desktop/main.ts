@@ -87,7 +87,22 @@ let keysWindow: BrowserWindow | null = null
 /** Links to the web open in the user's browser; nothing else may replace the app page. */
 function keepNavigationInside(win: BrowserWindow, allowedPrefix: string) {
   const openOutside = (target: string) => { if (/^https?:\/\//.test(target)) void shell.openExternal(target) }
-  win.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' } })
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // The dashboard's own pop-out windows (a panel or the analyst moved to another monitor) are blank pages it
+    // fills itself; they open as real app windows. Everything else is a web link for the user's browser.
+    if (url === 'about:blank' && /^(wod-|mundus-)/.test(frameName)) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          minWidth: 320, minHeight: 200, backgroundColor: '#050b12', autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+        },
+      }
+    }
+    openOutside(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('did-create-window', child => keepNavigationInside(child, 'about:blank'))
   win.webContents.on('will-navigate', (e, url) => {
     if (url.startsWith(allowedPrefix)) return
     e.preventDefault()

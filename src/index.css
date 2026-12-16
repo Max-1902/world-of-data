@@ -860,6 +860,7 @@ input::placeholder { color: var(--text3); opacity: 1; }
 .pw-rs-nw { top: -3px; left: -3px; cursor: nwse-resize; } .pw-rs-se { bottom: -3px; right: -3px; cursor: nwse-resize; }
 body.pw-dragging, body.pw-dragging * { user-select: none !important; }
 body.pw-dragging iframe { pointer-events: none; }
+body.pw-tearing, body.pw-tearing * { cursor: copy !important; }
 /* where a dragged window (or dock panel) would land */
 .pw-snap {
   position: fixed; z-index: 146; pointer-events: none;

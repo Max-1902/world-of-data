@@ -163,6 +163,43 @@ describe('floating panel windows', () => {
     expect(popup.closed).toBe(true)
   })
 
+  it('dragging a window off the dashboard opens it as its own window where it was dropped (another monitor)', async () => {
+    const popup = fakePopup()
+    const open = vi.fn(() => popup)
+    vi.stubGlobal('open', open)
+    const h = await setup()
+    act(() => h.layout.actions.open('alpha'))
+    const head = win('Alpha')!.querySelector('.pw-head')!
+    fireEvent.mouseDown(head, { button: 0, clientX: 200, clientY: 120 })
+    fireEvent.mouseMove(window, { clientX: window.innerWidth + 300, clientY: 200, screenX: 2600, screenY: 400 })
+    expect(document.body.classList.contains('pw-tearing')).toBe(true)
+    fireEvent.mouseUp(window, { clientX: window.innerWidth + 300, clientY: 200, screenX: 2600, screenY: 400 })
+
+    expect(document.body.classList.contains('pw-tearing')).toBe(false)
+    expect(open).toHaveBeenCalledTimes(1)
+    const features = String((open.mock.calls[0] as unknown[])[2])
+    const left = Number(/left=(-?\d+)/.exec(features)![1]), top = Number(/top=(-?\d+)/.exec(features)![1])
+    expect(left).toBeGreaterThan(2400)
+    expect(left).toBeLessThanOrEqual(2600)
+    expect(top).toBe(384)
+    expect(h.layout.wins[0].external).toBe(true)
+    expect(await within(popup.document.body).findByText('alpha body')).toBeTruthy()
+  })
+
+  it('dragging back inside before letting go just moves the window', async () => {
+    const open = vi.fn(() => fakePopup())
+    vi.stubGlobal('open', open)
+    const h = await setup()
+    act(() => h.layout.actions.open('alpha'))
+    const head = win('Alpha')!.querySelector('.pw-head')!
+    fireEvent.mouseDown(head, { button: 0, clientX: 200, clientY: 120 })
+    fireEvent.mouseMove(window, { clientX: -50, clientY: 120 })
+    fireEvent.mouseMove(window, { clientX: 300, clientY: 160 })
+    fireEvent.mouseUp(window, { clientX: 300, clientY: 160 })
+    expect(open).not.toHaveBeenCalled()
+    expect(h.layout.wins[0].external).toBe(false)
+  })
+
   it('a window the user closes comes back into the dashboard', async () => {
     vi.useFakeTimers()
     const popup = fakePopup()

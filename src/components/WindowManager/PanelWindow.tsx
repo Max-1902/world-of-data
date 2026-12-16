@@ -46,6 +46,22 @@ function track(onMove: (e: MouseEvent) => void, onUp: (e: MouseEvent) => void) {
   window.addEventListener('mouseup', up)
 }
 
+/** The pointer has left the dashboard's window (the mouse keeps reporting while a button is held). */
+function isOutsideViewport(e: MouseEvent) {
+  return e.clientX < 0 || e.clientY < 0 || e.clientX > window.innerWidth || e.clientY > window.innerHeight
+}
+
+/**
+ * Browsers keep a new pop-up on the dashboard's monitor unless the site may see all screens (Window Management API,
+ * Chromium). Ask for that once; once granted, move the window to where the drag ended, even on another monitor.
+ * Elsewhere the window stays where the browser put it and can be dragged to any monitor like any window.
+ */
+function placeOnScreen(w: Window, left: number, top: number) {
+  const nav = window as Window & { getScreenDetails?: () => Promise<unknown> }
+  if (typeof nav.getScreenDetails !== 'function') return
+  nav.getScreenDetails().then(() => { if (!w.closed) w.moveTo(left, top) }, () => {})
+}
+
 function PanelWindow({ win, z, top, panelProps, actions, getPlaced, onZone }: Props) {
   const { id } = win
   const def = PANEL_MAP.get(id)
@@ -74,16 +90,22 @@ function PanelWindow({ win, z, top, panelProps, actions, getPlaced, onZone }: Pr
   )
   if (!def) return null
 
-  function openSeparate() {
-    // Straight from the click, so the browser counts it as a user-initiated pop-up.
+  /**
+   * Moves the panel into its own OS window, which can sit on any monitor. `at` is a point in screen coordinates
+   * (where a title-bar drag was released outside the dashboard); without it the window opens over the panel.
+   */
+  function openSeparate(at?: { x: number; y: number }) {
+    // Straight from the click or drag release, so the browser counts it as a user-initiated pop-up.
     const r = rectRef.current
-    const w = window.open('', `wod-panel-${id}`,
-      `popup,width=${Math.round(r.w)},height=${Math.round(r.h)},left=${Math.round(window.screenX + r.x)},top=${Math.round(window.screenY + r.y)}`)
+    const left = Math.round(at ? at.x - Math.min(120, r.w / 2) : window.screenX + r.x)
+    const top = Math.round(at ? at.y - 16 : window.screenY + r.y)
+    const w = window.open('', `wod-panel-${id}`, `popup,width=${Math.round(r.w)},height=${Math.round(r.h)},left=${left},top=${top}`)
     if (!w) { setNotice('Pop-up blocked — allow pop-ups for this site'); return }
     prepareWindow(w, `${def!.title} — World of Data`)
     setPopup(w)
     actions.setExternal(id, true)
     w.focus()
+    if (at) placeOnScreen(w, left, top)
   }
 
   function onHeaderDown(e: React.MouseEvent) {
@@ -94,7 +116,12 @@ function PanelWindow({ win, z, top, panelProps, actions, getPlaced, onZone }: Pr
     let start: Rect = win.maximized ? b : win.rect
     let moved = false, zone: SnapZone | null = null, cur = start
     const others = getPlaced(id)
+    let outside = false
     track(me => {
+      // Past the edge of the dashboard: releasing here opens the panel as its own window on that screen.
+      outside = isOutsideViewport(me)
+      document.body.classList.toggle('pw-tearing', outside)
+      if (outside) { moved = true; onZone(null); return }
       if (!moved) {
         if (Math.abs(me.clientX - grabX) + Math.abs(me.clientY - grabY) < 4) return
         moved = true
@@ -114,8 +141,10 @@ function PanelWindow({ win, z, top, panelProps, actions, getPlaced, onZone }: Pr
       cur = r
       paint(id, r)
       onZone(zone)
-    }, () => {
+    }, up => {
       onZone(null)
+      document.body.classList.remove('pw-tearing')
+      if (moved && outside && isOutsideViewport(up)) { paint(id, win.maximized ? b : win.rect); openSeparate({ x: up.screenX, y: up.screenY }); return }
       if (!moved) return
       const rects = new Map<string, Rect>()
       if (zone) {
@@ -186,7 +215,7 @@ function PanelWindow({ win, z, top, panelProps, actions, getPlaced, onZone }: Pr
         <button className="pw-btn" onClick={() => actions.toggleMaximize(id)} aria-label={win.maximized ? 'Restore size' : 'Fill the screen'} title={win.maximized ? 'Restore size' : 'Fill the screen'}>
           {win.maximized ? <Shrink size={13} /> : <Expand size={13} />}
         </button>
-        <button className="pw-btn" onClick={openSeparate} aria-label="Open in a separate window" title="Open in a separate browser window (e.g. a second monitor)"><ExternalLink size={13} /></button>
+        <button className="pw-btn" onClick={() => openSeparate()} aria-label="Open in a separate window" title="Open in its own window to move to another monitor (or drag the title bar off the dashboard)"><ExternalLink size={13} /></button>
         {dockBtn}
       </div>
       <div className="pw-body">{body}</div>
