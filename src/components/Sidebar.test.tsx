@@ -1,76 +1,107 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
-import Sidebar, { navSection } from './Sidebar'
+import Sidebar, { navTree } from './Sidebar'
+import { GROUP_ORDER, GROUP_SECTIONS, PANEL_MAP } from '../panels/registry'
+import { installLocalStorage } from '../test/helpers'
 
 const base = { activeGroup: 'overview' as const, onGroupChange: () => {} }
 const mainNav = () => screen.getByRole('navigation', { name: 'Main' })
+const entry = (name: string) => within(mainNav()).getByRole('button', { name: new RegExp(`^${name.replace(/[&()]/g, '\\$&')}$`) })
+
+beforeEach(() => { installLocalStorage() })
+
+describe('navTree', () => {
+  it('lists every workspace once, in the registry order, under the one name it goes by everywhere', () => {
+    expect(navTree().map(w => w.name)).toEqual(GROUP_ORDER.map(w => w.name))
+    expect(navTree().map(w => w.name)).toEqual(['Forecasts & analysis', 'Economy', 'Countries', 'Risk', 'Security & defence', 'Infrastructure & hazards', 'News'])
+  })
+
+  it('lists each workspace\'s sections in dock order, each opening on a panel of that section', () => {
+    for (const w of navTree()) {
+      if (w.sections.length === 0) continue
+      expect(w.sections.map(s => s.id)).toEqual(GROUP_SECTIONS[w.id].map(s => s.id))
+      for (const s of w.sections) {
+        const panel = PANEL_MAP.get(s.firstPanel)!
+        expect([panel.group, panel.section]).toEqual([w.id, s.id])
+      }
+    }
+  })
+
+  it('does not repeat a single-section workspace underneath itself', () => {
+    expect(navTree().find(w => w.id === 'country')!.sections).toEqual([])
+  })
+})
 
 describe('Sidebar', () => {
-  it('has seven entries, in the order of what the dashboard is for, with the explore tools always listed under Explore', () => {
+  it('reads Outlook, Map, then every workspace with its sections, then All datasets', () => {
     render(<Sidebar {...base} />)
-    expect(within(mainNav()).getAllByRole('button').map(b => b.textContent)).toEqual(['Outlook', 'Forecasts', 'Drivers', 'Countries', 'Map', 'Explore', 'Indicators', 'Analysis', 'Datasets', 'Saved'])
+    const labels = within(mainNav()).getAllByRole('button').map(b => b.textContent).filter(Boolean)
+    expect(labels.slice(0, 3)).toEqual(['Outlook', 'Map', 'Forecasts & analysis'])
+    expect(labels).toContain('What drives growth')
+    expect(labels).toContain('How shocks spread')
+    expect(labels).toContain('Your countries')
+    expect(labels.indexOf('Economy')).toBeLessThan(labels.indexOf('Markets today'))
+    expect(screen.getByRole('button', { name: 'All datasets' })).toBeTruthy()
   })
 
-  it('no longer carries presets, a workspace list or a separate AI analyst entry', () => {
-    render(<Sidebar {...base} />)
-    expect(screen.queryByText('PRESETS')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Trade & Finance/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /More workspaces/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /AI analyst/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /nowcast/i })).toBeNull()
-  })
-
-  it('marks Outlook active on the home page and leaves it from any destination', () => {
-    const onHome = vi.fn(), onGroupChange = vi.fn()
-    render(<Sidebar {...base} isHome onHome={onHome} onGroupChange={onGroupChange} />)
-    expect(within(mainNav()).getByRole('button', { name: /Outlook/ }).getAttribute('aria-current')).toBe('page')
-    expect(within(mainNav()).getByRole('button', { name: /Explore/ }).getAttribute('aria-current')).toBeNull()
-    fireEvent.click(within(mainNav()).getByRole('button', { name: /Countries/ }))
+  it('opens a workspace from its entry and leaves for Outlook or Map', () => {
+    const onHome = vi.fn(), onMap = vi.fn(), onGroupChange = vi.fn()
+    render(<Sidebar {...base} onHome={onHome} onMap={onMap} onGroupChange={onGroupChange} />)
+    fireEvent.click(entry('Countries'))
     expect(onGroupChange).toHaveBeenCalledWith('country')
-    fireEvent.click(within(mainNav()).getByRole('button', { name: /Outlook/ }))
+    fireEvent.click(entry('Security & defence'))
+    expect(onGroupChange).toHaveBeenLastCalledWith('security')
+    fireEvent.click(entry('Outlook'))
+    fireEvent.click(entry('Map'))
     expect(onHome).toHaveBeenCalledOnce()
+    expect(onMap).toHaveBeenCalledOnce()
   })
 
-  it('opens each entry in its workspace, on the panel it is about', () => {
+  it('opens a section in its workspace, on a panel of that section', () => {
     const onGroupChange = vi.fn(), onFocusPanel = vi.fn()
     render(<Sidebar {...base} onGroupChange={onGroupChange} onFocusPanel={onFocusPanel} />)
-    const click = (name: RegExp) => fireEvent.click(within(mainNav()).getByRole('button', { name }))
-    click(/Forecasts/)
-    expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['analysis', 'predictions'])
-    click(/Drivers/)
+    fireEvent.click(entry('What drives growth'))
     expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['markets', 'drivers'])
-    click(/Explore/)
-    expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['markets', 'economy'])
-    click(/Saved/)
+    fireEvent.click(entry('Forecasts'))
+    expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['analysis', 'predictions'])
+    fireEvent.click(entry('Your countries'))
     expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['overview', 'watchlist'])
   })
 
-  it('lists Risk monitor, Security, Infrastructure and News right away, with no collapse toggle', () => {
-    const onGroupChange = vi.fn()
-    render(<Sidebar {...base} activeGroup="country" onGroupChange={onGroupChange} />)
-    expect(screen.queryByRole('button', { name: /More/ })).toBeNull()
-    for (const name of [/Risk monitor/, /Security & defence/, /Infrastructure & hazards/, /^News/]) expect(screen.getByRole('button', { name })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^News/ }))
-    expect(onGroupChange).toHaveBeenCalledWith('news')
-    fireEvent.click(screen.getByRole('button', { name: /Security & defence/ }))
-    expect(onGroupChange).toHaveBeenLastCalledWith('security')
+  it('marks the page you are on and the section you are reading, and nothing elsewhere', () => {
+    const { rerender } = render(<Sidebar {...base} activeGroup="markets" currentSection="trade" />)
+    expect(entry('Economy').getAttribute('aria-current')).toBe('page')
+    expect(entry('Trade').getAttribute('aria-current')).toBe('location')
+    expect(entry('Resources').getAttribute('aria-current')).toBeNull()
+    expect(entry('Outlook').getAttribute('aria-current')).toBeNull()
+    rerender(<Sidebar {...base} activeGroup="markets" currentSection="trade" isHome />)
+    expect(entry('Outlook').getAttribute('aria-current')).toBe('page')
+    expect(entry('Economy').getAttribute('aria-current')).toBeNull()
+    expect(entry('Trade').getAttribute('aria-current')).toBeNull()
+    rerender(<Sidebar {...base} activeGroup="markets" isMap />)
+    expect(entry('Map').getAttribute('aria-current')).toBe('page')
   })
 
-  it('marks the entry you are standing in under More as the current page', () => {
-    render(<Sidebar {...base} activeGroup="geo" />)
-    expect(screen.getByRole('button', { name: /Infrastructure & hazards/ }).getAttribute('aria-current')).toBe('page')
+  it('collapses and expands a workspace\'s sections, and remembers it', () => {
+    const { unmount } = render(<Sidebar {...base} />)
+    const caret = screen.getByRole('button', { name: 'Collapse Economy' })
+    expect(caret.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(caret)
+    expect(screen.queryByRole('button', { name: 'Markets today' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Expand Economy' }).getAttribute('aria-expanded')).toBe('false')
+    unmount()
+    render(<Sidebar {...base} />)
+    expect(screen.queryByRole('button', { name: 'Markets today' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Economy' }))
+    expect(screen.getByRole('button', { name: 'Markets today' })).toBeTruthy()
   })
 
-  it('lights the explore tools only while exploring, and opens the panel library from Datasets', () => {
-    const onOpenLibrary = vi.fn(), onGroupChange = vi.fn(), onFocusPanel = vi.fn()
-    const { rerender } = render(<Sidebar {...base} activeGroup="markets" focusPanel={{ id: 'drivers', n: 1 }} />)
-    expect(screen.getByRole('button', { name: /Indicators/ }).getAttribute('aria-current')).toBeNull()
-    rerender(<Sidebar {...base} activeGroup="markets" focusPanel={{ id: 'economy', n: 1 }} onOpenLibrary={onOpenLibrary} onGroupChange={onGroupChange} onFocusPanel={onFocusPanel} />)
-    fireEvent.click(screen.getByRole('button', { name: /Datasets/ }))
+  it('opens the panel library from All datasets', () => {
+    const onOpenLibrary = vi.fn()
+    render(<Sidebar {...base} onOpenLibrary={onOpenLibrary} />)
+    fireEvent.click(screen.getByRole('button', { name: 'All datasets' }))
     expect(onOpenLibrary).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByRole('button', { name: /Analysis/ }))
-    expect([onGroupChange.mock.lastCall![0], onFocusPanel.mock.lastCall![0]]).toEqual(['analysis', 'countryAnalytics'])
   })
 })
 
@@ -81,11 +112,10 @@ describe('Sidebar on a phone (drawer)', () => {
     expect(screen.queryByRole('button', { name: 'Close menu' })).toBeNull()
   })
 
-  it('opens with a scrim, still lists every destination (including the More list) and closes from the scrim', () => {
+  it('opens with a scrim and closes from the scrim', () => {
     const onMobileClose = vi.fn()
     render(<Sidebar {...base} mobileOpen onMobileClose={onMobileClose} />)
     expect(screen.getByRole('complementary', { name: 'Main navigation' }).className).toContain('mobile-open')
-    for (const name of [/Risk monitor/, /Security & defence/, /Infrastructure & hazards/, /^News/]) expect(screen.getByRole('button', { name })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
     expect(onMobileClose).toHaveBeenCalledOnce()
   })
@@ -100,48 +130,13 @@ describe('Sidebar on a phone (drawer)', () => {
     expect(onMobileClose).toHaveBeenCalledOnce()
   })
 
-  it('closes after choosing a destination, but stays open on Explore so its tools show', () => {
-    const onMobileClose = vi.fn(), onHome = vi.fn()
-    render(<Sidebar {...base} mobileOpen onMobileClose={onMobileClose} onHome={onHome} />)
-    fireEvent.click(within(mainNav()).getByRole('button', { name: /Explore/ }))
+  it('closes after choosing a destination or section, but not when folding one', () => {
+    const onMobileClose = vi.fn()
+    render(<Sidebar {...base} mobileOpen onMobileClose={onMobileClose} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse News' }))
     expect(onMobileClose).not.toHaveBeenCalled()
-    fireEvent.click(within(mainNav()).getByRole('button', { name: /Countries/ }))
-    expect(onMobileClose).toHaveBeenCalledTimes(1)
-    fireEvent.click(within(mainNav()).getByRole('button', { name: /Outlook/ }))
-    expect(onHome).toHaveBeenCalledOnce()
+    fireEvent.click(entry('Countries'))
+    fireEvent.click(entry('Nuclear'))
     expect(onMobileClose).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('navSection', () => {
-  it('places every view under exactly one entry', () => {
-    expect(navSection(true, 'markets')).toBe('outlook')
-    expect(navSection(false, 'analysis', 'predictions')).toBe('forecasts')
-    expect(navSection(false, 'analysis', 'nowcast')).toBe('forecasts')
-    expect(navSection(false, 'analysis', 'analyst')).toBe('explore')
-    expect(navSection(false, 'analysis', 'gasForecast')).toBe('explore')
-    expect(navSection(false, 'analysis')).toBe('forecasts')
-    expect(navSection(false, 'analysis', 'countryAnalytics')).toBe('explore')
-    expect(navSection(false, 'markets', 'drivers')).toBe('drivers')
-    expect(navSection(false, 'markets', 'exposure', true)).toBe('map')
-    expect(navSection(true, 'markets', undefined, true)).toBe('outlook')
-    expect(navSection(false, 'markets', 'exposure')).toBe('drivers')
-    expect(navSection(false, 'markets', 'tradePartnersByCountry')).toBe('drivers')
-    expect(navSection(false, 'markets', 'economy')).toBe('explore')
-    expect(navSection(false, 'markets')).toBe('explore')
-    expect(navSection(false, 'country')).toBe('countries')
-    expect(navSection(false, 'overview', 'watchlist')).toBe('saved')
-    expect(navSection(false, 'overview', 'threat')).toBe('risk')
-    expect(navSection(false, 'security')).toBe('security')
-    expect(navSection(false, 'geo')).toBe('infrastructure')
-    expect(navSection(false, 'news')).toBe('news')
-  })
-
-  it('lights a tool only while its own workspace is open (the focused panel outlives a workspace switch)', () => {
-    const { rerender } = render(<Sidebar {...base} activeGroup="analysis" focusPanel={{ id: 'predictions', n: 1 }} />)
-    expect(screen.getByRole('button', { name: /Forecasts/ }).getAttribute('aria-current')).toBe('page')
-    rerender(<Sidebar {...base} activeGroup="country" focusPanel={{ id: 'predictions', n: 1 }} />)
-    expect(screen.getByRole('button', { name: /Forecasts/ }).getAttribute('aria-current')).toBeNull()
-    expect(screen.getByRole('button', { name: /Countries/ }).getAttribute('aria-current')).toBe('page')
   })
 })

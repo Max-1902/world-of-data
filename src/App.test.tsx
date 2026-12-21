@@ -60,9 +60,9 @@ describe('picking a country', () => {
     expect(screen.getByTestId('card').textContent).toContain('pinned:Ukraine')
   })
 
-  it.each(['Forecasts', 'Drivers', 'Explore'])('choosing %s in the sidebar leaves the country page', async name => {
+  it.each(['Forecasts & analysis', 'What drives growth', 'Economy', 'Nuclear'])('choosing %s in the sidebar leaves the country page', async name => {
     await pickCountry()
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: new RegExp(name) }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: new RegExp(`^${name}$`) }))
     await waitFor(() => expect(screen.queryByTestId('page')).toBeNull())
   })
 
@@ -79,7 +79,7 @@ describe('the Map destination', () => {
   async function openMapPage() {
     const { default: App } = await import('./App')
     render(<App />)
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: /Map/ }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: /^Map$/ }))
     expect((await screen.findAllByText('pick-country'))[0]).toBeTruthy()
   }
 

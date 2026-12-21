@@ -333,13 +333,18 @@ export function layersForGroup(group: PanelGroup): (keyof PanelState)[] {
   return [...new Set(panelsForGroup(group).flatMap(p => Array.isArray(p.map) ? p.map : []))]
 }
 
-/** All group IDs in display order: the economic workflow first, then context domains, then raw sources. */
-export const GROUP_ORDER: { id: PanelGroup; label: string }[] = [
-  { id: 'overview', label: 'OVERVIEW' },
-  { id: 'markets',  label: 'ECONOMY' },
-  { id: 'analysis', label: 'FORECASTS & ANALYSIS' },
-  { id: 'country',  label: 'COUNTRY LOOKUP' },
-  { id: 'security', label: 'SECURITY & DEFENSE' },
-  { id: 'geo',      label: 'INFRASTRUCTURE' },
-  { id: 'news',     label: 'NEWS & MEDIA' },
+/**
+ * All workspaces in display order, which is also the sidebar's order: the forecasts and the economy they rest on
+ * first, then one country, then the context domains. `name` is the one name a workspace goes by everywhere (sidebar,
+ * dock heading, panel library, search); `label` is the same name in capitals for headings.
+ */
+const WORKSPACES: { id: PanelGroup; name: string }[] = [
+  { id: 'analysis', name: 'Forecasts & analysis' },
+  { id: 'markets',  name: 'Economy' },
+  { id: 'country',  name: 'Countries' },
+  { id: 'overview', name: 'Risk' },
+  { id: 'security', name: 'Security & defence' },
+  { id: 'geo',      name: 'Infrastructure & hazards' },
+  { id: 'news',     name: 'News' },
 ]
+export const GROUP_ORDER: { id: PanelGroup; name: string; label: string }[] = WORKSPACES.map(w => ({ ...w, label: w.name.toUpperCase() }))

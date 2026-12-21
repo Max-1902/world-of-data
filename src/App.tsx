@@ -17,8 +17,7 @@ import { useWatchEvaluator } from './hooks/useWatchlist'
 import AlertToasts from './components/AlertToasts'
 import MapView      from './components/Map/MapView'
 import TopBar       from './components/TopBar'
-import Sidebar, { navSection } from './components/Sidebar'
-import { DEFAULT_VIEW, viewOf, type DockView } from './panels/destinations'
+import Sidebar from './components/Sidebar'
 import PanelDock    from './components/PanelDock/PanelDock'
 import WindowLayer from './components/WindowManager/WindowLayer'
 import Taskbar from './components/WindowManager/Taskbar'
@@ -136,8 +135,8 @@ export default function App() {
   const [focusPanel, setFocusPanel] = useState<{ id: string; n: number } | null>(null)
   // Countries opens on its picker; the Country Lookup panel (from search or the home topics) is the one view that stays in the dock.
   const showLanding = activeGroup === 'country' && focusPanel?.id !== 'countryLookup'
-  // Analysis and Economy hold several destinations' panels; the dock shows only the one the sidebar is on.
-  const dockView: DockView | null = (focusPanel && viewOf(activeGroup, focusPanel.id)) || DEFAULT_VIEW[activeGroup] || null
+  // The section of the open workspace being read, as the dock reports it while scrolling; the sidebar marks it.
+  const [dockSection, setDockSection] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   // Switch to a panel's workspace and scroll the dock to it. Going to a panel leaves the country profile
   // (which would otherwise render in place of the dock); the panel picks the country up via focusCountry.
@@ -452,7 +451,7 @@ export default function App() {
           onHome={goHome}
           onMenu={() => setNavOpen(v => !v)}
           menuOpen={navOpen}
-          savedActive={navSection(isHome, activeGroup, focusPanel?.id, isMapPage) === 'saved'}
+          savedActive={!isHome && !isMapPage && !selectedCountry && activeGroup === 'overview' && dockSection === 'yours'}
         />
 
         <div className="dashboard-shell">
@@ -465,7 +464,7 @@ export default function App() {
             onMap={openMap}
             onOpenLibrary={() => setLibraryOpen(true)}
             onFocusPanel={focusInDock}
-            focusPanel={focusPanel}
+            currentSection={selectedCountry ? null : dockSection}
             libraryOpen={libraryOpen}
             mobileOpen={navOpen}
             onMobileClose={closeNav}
@@ -519,7 +518,7 @@ export default function App() {
                   ) : showLanding ? (
                     <Suspense fallback={null}><CountriesLanding onPick={selectCountry} /></Suspense>
                   ) : (
-                    <PanelDock {...cornerProps} poppedOut={poppedOut} onPopOut={windows.actions.open} onPopOutAll={windows.actions.openMany} activeGroup={activeGroup} focusPanel={focusPanel} view={dockView}
+                    <PanelDock {...cornerProps} poppedOut={poppedOut} onPopOut={windows.actions.open} onPopOutAll={windows.actions.openMany} activeGroup={activeGroup} focusPanel={focusPanel} onSectionChange={setDockSection}
                       fullWidth onShowMap={openMap} />
                   )}
                   <Taskbar layout={windows} screens={screens} onOpenLibrary={() => setLibraryOpen(true)} />

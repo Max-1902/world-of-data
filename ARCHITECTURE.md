@@ -47,7 +47,7 @@ tests/                      # serverless-function tests and repo policy checks
 
 ## Navigation
 
-The sidebar is organised by purpose: **Outlook**, **Forecasts**, **Drivers**, **Countries**, **Map**, **Explore** (Indicators, Analysis, Datasets) and **Saved**. Below it, a **More** list holds Risk monitor, Security & defence, Infrastructure & hazards, and News. Each entry opens a workspace on a chosen panel. `navSection()` in `Sidebar.tsx` maps the current workspace and focused panel to the entry that is lit. On phones the sidebar becomes a labelled drawer.
+The sidebar is one tree built from the panel registry (`navTree()` in `Sidebar.tsx`), so it cannot drift from what the pages hold: **Outlook** and **Map**, then every workspace in `GROUP_ORDER` (Forecasts & analysis, Economy, Countries, Risk, Security & defence, Infrastructure & hazards, News) with its `GROUP_SECTIONS` listed underneath, then **All datasets** (the panel library). A workspace with one section lists none. Clicking a section opens its workspace scrolled to that section's banner; while you scroll, the dock reports the banner in view (`onSectionChange`) and the sidebar marks it. Each workspace's sections can be folded, remembered in `localStorage` (`ws-nav-collapsed`). A workspace goes by one name everywhere: `GROUP_ORDER[].name`, with `label` its capitalised form for headings. The bottom bar lists only your own saved layouts; the built-in screens stay on Cmd+K and Alt+1–9. On phones the sidebar becomes a labelled drawer.
 
 ## Outlook (`HomeDashboard.tsx`, `components/home/`)
 

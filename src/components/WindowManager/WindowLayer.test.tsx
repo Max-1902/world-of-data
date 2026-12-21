@@ -217,15 +217,15 @@ describe('floating panel windows', () => {
   describe('screens', () => {
     const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) })
     function saveAs(name: string) {
-      fireEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Save layout$/ }))
       fireEvent.change(screen.getByRole('textbox', { name: 'Screen name' }), { target: { value: name } })
       fireEvent.submit(screen.getByRole('textbox', { name: 'Screen name' }).closest('form')!)
     }
 
-    it('lists the built-in screens as tabs', async () => {
+    it('lists only your own layouts as tabs: the built-in screens are not a second menu (Cmd+K and Alt+1–9 still reach them)', async () => {
       await setup()
-      for (const n of ['Map', 'Crisis', 'Markets', 'Security', 'Disruptions', 'Newsroom', 'Analysis']) expect(tab(n)).toBeTruthy()
-      expect(tab('Crisis').getAttribute('title')).toMatch(/Alt\+2$/)
+      for (const n of ['Map', 'Crisis', 'Markets', 'Security', 'Disruptions', 'Newsroom', 'Analysis']) expect(screen.queryByRole('tab', { name: new RegExp(`^${n}`) })).toBeNull()
+      expect(screen.getByRole('toolbar').textContent).toContain('LAYOUTS')
     })
 
     it('saves the current layout and map layers, and brings them back in one click', async () => {
@@ -238,9 +238,9 @@ describe('floating panel windows', () => {
       expect(saved[0]).toMatchObject({ name: 'Mine', layers: ['flights'] })
       expect(saved[0].wins.map((w: { id: string }) => w.id)).toEqual(['alpha', 'beta'])
 
-      fireEvent.click(tab('Map'))
+      fireEvent.keyDown(window, { code: 'Digit1', altKey: true }) // the built-in Map screen: every window back in the dock
       expect(h.layout.wins).toEqual([])
-      expect(tab('Map').getAttribute('aria-selected')).toBe('true')
+      expect(tab('Mine').getAttribute('aria-selected')).toBe('false')
       expect(h.applyLayers).not.toHaveBeenCalled()
 
       fireEvent.click(tab('Mine'))
@@ -276,11 +276,11 @@ describe('floating panel windows', () => {
       act(() => h.layout.actions.open('alpha'))
       saveAs('First')
       act(() => h.layout.actions.open('beta'))
-      fireEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Save layout$/ }))
       fireEvent.click(screen.getByRole('button', { name: /Update “First”/ }))
       expect(JSON.parse(store.get('ws-screens')!)[0].wins).toHaveLength(2)
 
-      fireEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Save layout$/ }))
       fireEvent.click(screen.getByRole('button', { name: 'Rename First' }))
       fireEvent.change(screen.getByRole('textbox', { name: 'New name for First' }), { target: { value: 'Renamed' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save name' }))
@@ -306,7 +306,6 @@ describe('floating panel windows', () => {
       expect(h.layout.wins).toHaveLength(1)
       fireEvent.keyDown(window, { code: 'Digit1', altKey: true })
       expect(h.layout.wins).toHaveLength(0)
-      expect(tab('Map').getAttribute('aria-selected')).toBe('true')
       input.remove()
     })
 
@@ -316,7 +315,7 @@ describe('floating panel windows', () => {
       const h = await setup()
       act(() => { h.layout.actions.open('alpha'); h.layout.actions.open('beta') })
       fireEvent.click(within(win('Alpha')!).getByRole('button', { name: 'Open in a separate window' }))
-      fireEvent.click(tab('Map'))
+      fireEvent.keyDown(window, { code: 'Digit1', altKey: true })
       expect(h.layout.wins.map(w => [w.id, w.external])).toEqual([['alpha', true]])
       expect(popup.closed).toBe(false)
     })

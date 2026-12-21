@@ -2,7 +2,6 @@ import { Fragment, useState, useRef, useEffect } from 'react'
 import type { CrisisEvent, PanelState, Flight } from '../../types'
 import { GROUP_ORDER, GROUP_SECTIONS, panelsForGroup } from '../../panels/registry'
 import type { PanelGroup, PanelProps } from '../../panels/types'
-import { panelsInView, viewTitle, type DockView } from '../../panels/destinations'
 import PanelHost from '../PanelHost'
 import PanelMapToggle from '../PanelMapToggle'
 import CloseButton from '../CloseButton'
@@ -26,7 +25,8 @@ interface Props {
   onPopOutAll: (ids: string[]) => void
   activeGroup: PanelGroup
   /** which destination of a shared workspace is showing (Forecasts, Drivers or Explore); absent → every panel of the workspace */
-  view?: DockView | null
+  /** told which section banner of the workspace is at the top of the scrolled dock (for the sidebar) */
+  onSectionChange?: (section: string | null) => void
   /** Scroll to (and re-show, if closed) this panel; `n` changes on every request so picking the same panel twice still scrolls. */
   focusPanel?: { id: string; n: number } | null
   /** the map is hidden for this workspace (Analysis defaults to it): the dock fills the width, and shows a way to bring the map back */
@@ -53,17 +53,17 @@ function loadWidth(): number {
   return Math.round(window.innerWidth * 0.28)
 }
 
-export default function PanelDock({ crises, flights, panelState, onToggleLayer, deepstateMode, onDeepstateToggle, onGeoSearch, onCountryClick, searchQuery, poppedOut, onPopOut, onPopOutAll, activeGroup, view = null, focusPanel, fullWidth, onShowMap }: Props) {
+export default function PanelDock({ crises, flights, panelState, onToggleLayer, deepstateMode, onDeepstateToggle, onGeoSearch, onCountryClick, searchQuery, poppedOut, onPopOut, onPopOutAll, activeGroup, onSectionChange, focusPanel, fullWidth, onShowMap }: Props) {
   const [panelW, setPanelW] = useState(loadWidth)
   const resizeRef = useRef<{ startX: number; startW: number } | null>(null)
   // Panels the user closed with ✕; remembered across reloads and restorable from the workspace heading.
   const [hidden, setHidden] = useState<Set<string>>(loadHidden)
 
   // Derive visible panels from registry
-  const groupPanels = panelsInView(activeGroup, view, panelsForGroup(activeGroup))
+  const groupPanels = panelsForGroup(activeGroup)
   const visibleDefs = groupPanels.filter(p => !poppedOut.has(p.id) && !hidden.has(p.id))
   const closedInGroup = groupPanels.filter(p => hidden.has(p.id))
-  const groupLabel = viewTitle(activeGroup, view, GROUP_ORDER.find(group => group.id === activeGroup)?.label ?? activeGroup)
+  const groupLabel = GROUP_ORDER.find(group => group.id === activeGroup)?.label ?? activeGroup
 
   // Shared props for all panels
   const panelProps: PanelProps = { crises, flights, panelState, onToggleLayer, deepstateMode, onDeepstateToggle, onGeoSearch, onCountryClick, searchQuery }
@@ -98,13 +98,43 @@ export default function PanelDock({ crises, flights, panelState, onToggleLayer, 
     const raf = requestAnimationFrame(() => {
       const el = scrollRef.current?.querySelector<HTMLElement>(`[data-panel-id="${focusPanel.id}"]`)
       if (!el) return
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // the first panel of a section scrolls to its banner, so the section's title and explanation stay in view
+      const target = el.previousElementSibling?.classList.contains('dock-section') ? el.previousElementSibling : el
+      // scroll by hand: the workspace heading is sticky, and the target must land below it, not under it
+      const box = scrollRef.current!
+      const sticky = box.querySelector<HTMLElement>('.dock-workspace-heading')?.offsetHeight ?? 0
+      const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - sticky - 8
+      if (typeof box.scrollTo === 'function') box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      else target.scrollIntoView({ block: 'start' })
       el.classList.remove('dock-panel-focus')
       void el.offsetWidth // restart the highlight animation
       el.classList.add('dock-panel-focus')
     })
     return () => cancelAnimationFrame(raf)
   }, [focusPanel])
+
+  // Which section is being read: the last banner whose top has reached the upper part of the dock.
+  const reportSection = useRef(onSectionChange)
+  reportSection.current = onSectionChange
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!box) return
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const banners = [...box.querySelectorAll<HTMLElement>('[data-section-id]')]
+      const top = box.getBoundingClientRect().top + box.clientHeight * 0.3
+      const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4 && box.scrollTop > 0
+      let current = banners[0]?.dataset.sectionId ?? null
+      for (const b of banners) if (b.getBoundingClientRect().top <= top) current = b.dataset.sectionId ?? current
+      if (atEnd && banners.length) current = banners[banners.length - 1].dataset.sectionId ?? current
+      reportSection.current?.(current)
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure) }
+    measure()
+    box.addEventListener('scroll', onScroll, { passive: true })
+    return () => { box.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf) }
+  }, [activeGroup, visibleDefs.length])
 
   const closePanel = (id: string) => setHidden(prev => new Set(prev).add(id))
   const restoreGroup = () => setHidden(prev => {
@@ -167,7 +197,7 @@ export default function PanelDock({ crises, flights, panelState, onToggleLayer, 
           return (
             <Fragment key={def.id}>
             {section && (
-              <section className="dock-section" aria-labelledby={`dock-section-${activeGroup}-${section.id}`}>
+              <section className="dock-section" data-section-id={section.id} aria-labelledby={`dock-section-${activeGroup}-${section.id}`}>
                 <div className="dock-section-step" aria-hidden="true">{String(step).padStart(2, '0')}</div>
                 <div>
                   <h2 className="dock-section-title" id={`dock-section-${activeGroup}-${section.id}`}>{section.title}</h2>

@@ -1,6 +1,7 @@
 /**
- * The strip along the bottom of the map: screen tabs (one click switches the whole layout), saving your own
- * screens, the panel library, and the open windows with the layout tools.
+ * The strip along the bottom of the map: your own saved layouts (one click switches the whole layout), saving a new
+ * one, the panel library, and the open windows with the layout tools. Navigation lives in the sidebar only; the
+ * built-in screens stay reachable from Cmd+K and Alt+1–9 but no longer sit here as a second menu.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronUp, Columns3, ExternalLink, Layers, LayoutGrid, Pencil, PictureInPicture2, Rows3, Save, Search, Trash2, X } from 'lucide-react'
@@ -100,9 +101,10 @@ export default function Taskbar({ layout, screens, onOpenLibrary }: { layout: Wi
 
   return (
     <div className="pw-taskbar" role="toolbar" aria-label="Screens and windows">
-      <span className="pw-taskbar-label">SCREENS</span>
-      <div className="pw-chips" role="tablist" aria-label="Screens">
+      <span className="pw-taskbar-label">LAYOUTS</span>
+      <div className="pw-chips" role="tablist" aria-label="Your layouts">
         {screens.screens.map((s, i) => {
+          if (s.builtin) return null
           const on = s.id === screens.activeId
           return (
             <button
@@ -123,8 +125,8 @@ export default function Taskbar({ layout, screens, onOpenLibrary }: { layout: Wi
           label="Save and manage screens"
           className="wide"
           trigger={(open, toggle) => (
-            <button className={`pw-chip add${open ? ' active' : ''}`} onClick={toggle} aria-expanded={open} title="Save this layout as a screen, or rename and delete yours">
-              <Save size={11} /> Save
+            <button className={`pw-chip add${open ? ' active' : ''}`} onClick={toggle} aria-expanded={open} title="Save the windows and map layers you have open as a layout, or rename and delete yours">
+              <Save size={11} /> Save layout
             </button>
           )}
         >

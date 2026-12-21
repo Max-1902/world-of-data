@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import PanelLibrary from './PanelLibrary'
-import { PANEL_MAP } from '../../panels/registry'
+import { GROUP_ORDER, PANEL_MAP } from '../../panels/registry'
 
 const PANELS = [...PANEL_MAP.values()]
 
@@ -18,7 +18,7 @@ describe('panel library', () => {
     setup()
     expect(screen.getAllByRole('option')).toHaveLength(PANELS.length)
     expect(screen.getByText('Weekly US crude, gasoline, distillate and natural-gas stocks', { exact: false })).toBeTruthy()
-    expect(screen.getAllByText('SECURITY & DEFENSE').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('SECURITY & DEFENCE').length).toBeGreaterThan(0)
   })
 
   it('finds panels by what you want to see, not just their titles', () => {
@@ -46,7 +46,7 @@ describe('panel library', () => {
   it('click opens a window; the dock button shows it in the dock', () => {
     const p = setup()
     fireEvent.click(screen.getAllByRole('option')[0])
-    expect(p.onOpenWindow).toHaveBeenCalledWith(PANELS.find(x => x.group === 'overview')!.id)
+    expect(p.onOpenWindow).toHaveBeenCalledWith(PANELS.find(x => x.group === GROUP_ORDER[0].id)!.id)
     expect(p.onClose).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Show Risk Matrix in the dock' }))
     expect(p.onShowInDock).toHaveBeenCalledWith('risk')

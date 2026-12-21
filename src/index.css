@@ -1145,9 +1145,17 @@ body.pw-tearing, body.pw-tearing * { cursor: copy !important; }
 .new-nav-item:hover { color: var(--text1); background: var(--chip); }
 .new-nav-item.active { color: var(--text1); background: linear-gradient(100deg, rgba(0,130,255,.25), rgba(8,61,105,.2)); border-color: rgba(26,151,230,.18); box-shadow: inset 2px 0 var(--accent); }
 .new-nav-item.active svg { color: var(--accent); }
-.new-nav-item.sub { min-height: 31px; gap: 9px; padding: 0 10px; border-radius: 7px; font-size: 11px; color: var(--text3); }
+.new-nav-item.sub { min-height: 27px; gap: 9px; padding: 0 10px; border-radius: 7px; font-size: 11px; color: var(--text2); }
 .new-nav-item.sub.active { box-shadow: none; background: rgba(24,201,244,.08); border-color: rgba(24,201,244,.12); color: var(--accent); }
-.new-nav-subgroup { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 17px; padding-left: 8px; border-left: 1px solid var(--border); }
+.new-nav-subgroup { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px 19px; padding-left: 9px; border-left: 1px solid var(--border); }
+.new-nav-area.here .new-nav-subgroup { border-left-color: var(--accent); }
+.new-nav-area-head { position: relative; display: flex; align-items: center; }
+.new-nav-area-head .new-nav-item { padding-right: 34px; }
+.new-nav-caret { position: absolute; right: 4px; top: 50%; width: 26px; height: 26px; margin-top: -13px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--text3); cursor: pointer; transition: transform .16s ease, color .16s ease; transform: rotate(-90deg); }
+.new-nav-caret.open { transform: none; }
+.new-nav-caret:hover { color: var(--text1); background: var(--chip); }
+.new-nav-caret:focus-visible, .new-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.new-nav-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .new-sidebar-more { margin-top: 2px; padding: 7px 0 0; border-top: 1px solid var(--border); }
 .new-sidebar-more-label { width: 100%; min-height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 9px; color: var(--text3); font-size: 9px; }
 .new-more-list { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 2px; }
