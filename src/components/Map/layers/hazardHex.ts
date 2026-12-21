@@ -33,17 +33,17 @@ export function addHazardHexLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const fires = p.source === 'fires'
     const n = (v: unknown) => Number(v).toLocaleString()
     const rows = fires
-      ? `<span style="color:#9ca3af;">Detections</span><span style="color:#14161a;font-weight:700;">${n(p.count)}</span>
-         <span style="color:#9ca3af;">Total fire power</span><span style="color:#14161a;">${n(Math.round(Number(p.value)))} MW</span>
-         <span style="color:#9ca3af;">Strongest fire</span><span style="color:#14161a;">${n(Math.round(Number(p.peak)))} MW</span>`
-      : `<span style="color:#9ca3af;">Earthquakes</span><span style="color:#14161a;font-weight:700;">${n(p.count)}</span>
-         <span style="color:#9ca3af;">Strongest</span><span style="color:#14161a;">M${Number(p.peak).toFixed(1)}</span>`
+      ? `<span style="color:var(--text3);">Detections</span><span style="color:var(--text1);font-weight:700;">${n(p.count)}</span>
+         <span style="color:var(--text3);">Total fire power</span><span style="color:var(--text1);">${n(Math.round(Number(p.value)))} MW</span>
+         <span style="color:var(--text3);">Strongest fire</span><span style="color:var(--text1);">${n(Math.round(Number(p.peak)))} MW</span>`
+      : `<span style="color:var(--text3);">Earthquakes</span><span style="color:var(--text1);font-weight:700;">${n(p.count)}</span>
+         <span style="color:var(--text3);">Strongest</span><span style="color:var(--text1);">M${Number(p.peak).toFixed(1)}</span>`
     const html = `<div style="font-family:'Inter',-apple-system,sans-serif;padding:10px 12px;min-width:220px;">
-      <div style="font-size:12px;font-weight:700;color:#14161a;margin-bottom:2px;">${fires ? 'WILDFIRE DETECTIONS' : 'EARTHQUAKES'}</div>
-      <div style="font-size:10px;color:#9ca3af;letter-spacing:.1em;margin-bottom:6px;">${fires ? 'LAST 24 H · ~22 KM CELL' : 'M4.5+ · LAST 7 DAYS · ~60 KM CELL'}</div>
+      <div style="font-size:12px;font-weight:700;color:var(--text1);margin-bottom:2px;">${fires ? 'WILDFIRE DETECTIONS' : 'EARTHQUAKES'}</div>
+      <div style="font-size:10px;color:var(--text3);letter-spacing:.1em;margin-bottom:6px;">${fires ? 'LAST 24 H · ~22 KM CELL' : 'M4.5+ · LAST 7 DAYS · ~60 KM CELL'}</div>
       <div style="display:grid;grid-template-columns:120px 1fr;gap:3px 8px;font-size:11px;">${rows}</div>
-      <div style="margin-top:6px;font-size:10px;color:#6b7280;line-height:1.5;">${fires ? 'Satellite detections in this cell; height and colour follow the summed fire radiative power.' : 'Height and colour follow the number of quakes in this cell.'}</div>
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;letter-spacing:.08em;">SOURCE: ${fires ? 'NASA FIRMS (VIIRS)' : 'USGS'}</div>
+      <div style="margin-top:6px;font-size:10px;color:var(--text2);line-height:1.5;">${fires ? 'Satellite detections in this cell; height and colour follow the summed fire radiative power.' : 'Height and colour follow the number of quakes in this cell.'}</div>
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);letter-spacing:.08em;">SOURCE: ${fires ? 'NASA FIRMS (VIIRS)' : 'USGS'}</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '310px', className: 'cy-popup' }).setLngLat(e.lngLat).setHTML(html).addTo(map)

@@ -26,8 +26,6 @@ interface VisionOverlay {
     opacity?: number
     boxShadow?: string
   }[]
-  scanlines?: boolean
-  noise?: { opacity: number; blend: string }
 }
 
 export const VISION_OVERLAYS: Partial<Record<MapViewMode, VisionOverlay>> = {
@@ -37,12 +35,10 @@ export const VISION_OVERLAYS: Partial<Record<MapViewMode, VisionOverlay>> = {
       { background: 'rgba(0,255,16,0.2)', mixBlendMode: 'multiply', opacity: 1 },
       // Green color cast
       { background: 'rgba(0,200,0,0.25)', mixBlendMode: 'color', opacity: 1 },
-      // Tube vignette — softer so center stays readable
+      // Soft edge shading keeps the center readable.
       { background: 'radial-gradient(circle at center, transparent 45%, rgba(0,6,0,0.3) 65%, rgba(0,2,0,0.6) 85%, rgba(0,0,0,0.85) 100%)' },
       { boxShadow: 'inset 0 0 120px 30px rgba(0,0,0,0.5)' },
     ],
-    scanlines: true,
-    noise: { opacity: 0.05, blend: 'overlay' },
   },
   infrared: {
     layers: [
@@ -54,11 +50,10 @@ export const VISION_OVERLAYS: Partial<Record<MapViewMode, VisionOverlay>> = {
       { background: 'radial-gradient(circle at center, transparent 55%, rgba(0,0,0,0.3) 85%, rgba(0,0,0,0.55) 100%)' },
       { boxShadow: 'inset 0 0 80px 20px rgba(0,0,0,0.35)' },
     ],
-    noise: { opacity: 0.03, blend: 'overlay' },
   },
   thermal: {
     layers: [
-      // Iron palette: violet/blue shadows → red/orange mids → yellow peaks
+      // Thermal palette: violet/blue shadows → red/orange mids → yellow peaks.
       { background: 'linear-gradient(180deg, rgba(80,0,180,0.15) 0%, rgba(20,0,80,0.18) 100%)', mixBlendMode: 'screen', opacity: 1 },
       // Red/orange color cast
       { background: 'rgba(255,50,0,0.15)', mixBlendMode: 'color', opacity: 1 },
@@ -68,7 +63,6 @@ export const VISION_OVERLAYS: Partial<Record<MapViewMode, VisionOverlay>> = {
       { background: 'radial-gradient(circle at center, transparent 50%, rgba(0,0,10,0.35) 80%, rgba(0,0,0,0.6) 100%)' },
       { boxShadow: 'inset 0 0 100px 25px rgba(0,0,10,0.4)' },
     ],
-    noise: { opacity: 0.04, blend: 'overlay' },
   },
   snow: {
     layers: [

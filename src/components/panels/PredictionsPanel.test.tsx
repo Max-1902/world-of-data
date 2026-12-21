@@ -3,6 +3,12 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import type { Pt } from '../../utils/econAnalysis'
 
+vi.mock('../charts/ChartCanvas', async () => {
+  const actual = await vi.importActual<typeof import('../charts/ChartCanvas')>('../charts/ChartCanvas')
+  const mock = await import('../../test/mockChartCanvas')
+  return { ...actual, ChartCanvas: mock.ChartCanvas }
+})
+
 /** Seeded PRNG (mulberry32), centred: deterministic noise that is not itself an AR process (a sine wave would be). */
 function rng(seed: number) {
   let a = seed >>> 0
@@ -34,6 +40,12 @@ vi.mock('../../hooks/useCountryLookup', () => ({
 
 const { PredictionsPanel, significance } = await import('./PredictionsPanel')
 
+function markedPointCount(card: HTMLElement) {
+  const options = JSON.parse(card.querySelector('[data-testid="echarts-options"]')?.textContent ?? '{}')
+  return (options.series ?? []).filter((series: { type?: string; showSymbol?: boolean }) => series.type === 'line' && series.showSymbol)
+    .reduce((total: number, series: { data?: unknown[] }) => total + (series.data?.length ?? 0), 0)
+}
+
 describe('PredictionsPanel', () => {
   beforeEach(() => { data.series = { ...base } })
 
@@ -50,9 +62,9 @@ describe('PredictionsPanel', () => {
     render(<PredictionsPanel />)
     const card = screen.getByRole('region', { name: 'Real GDP growth' })
     // default "Since 2000": 26 actual years (2000–2025) + forecast anchor + 3 forecast years
-    expect(card.querySelectorAll('svg circle[r="4"]').length).toBe(26 + 4)
+    expect(markedPointCount(card)).toBe(26 + 4)
     fireEvent.click(screen.getByRole('button', { name: 'All years' }))
-    expect(card.querySelectorAll('svg circle[r="4"]').length).toBe(40 + 4)
+    expect(markedPointCount(card)).toBe(40 + 4)
   })
 
   it('lists every actual year and every forecast year in the table view', () => {
@@ -115,7 +127,7 @@ describe('PredictionsPanel', () => {
     const card = screen.getByRole('region', { name: 'Inflation (CPI)' })
     expect(card.textContent).toContain('Observed data only, 2023–2025: no forecast, because only 3 years of data (15 are needed)')
     expect(card.textContent).toContain('nothing is filled in or estimated')
-    expect(card.querySelectorAll('svg circle').length).toBeGreaterThanOrEqual(3)
+    expect(markedPointCount(card)).toBeGreaterThanOrEqual(3)
     expect(card.textContent).not.toContain('Forecast direction')
   })
 

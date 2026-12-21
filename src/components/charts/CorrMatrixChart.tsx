@@ -1,72 +1,72 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
+import type { EChartsOption } from 'echarts'
 import type { CorrMatrix } from '../../utils/countryStats'
 import { BELOW, ABOVE, NEUTRAL, NEUTRAL_LIGHT, divergingColor, inkOn } from '../../utils/vizPalette'
 import { useActiveTheme } from '../../hooks/useTheme'
 import { useElementWidth } from './useElementWidth'
-import { Tooltip } from './ChartFrame'
+import { ChartCanvas, chartBase, chartTooltip, useChartPalette } from './ChartCanvas'
 
-const LABEL_W = 92
-const TOP = 76      // room for the longest rotated column label ("Resource rents")
-const RIGHT = 60    // the last rotated column label runs past the grid
+const LABEL_W = 96
 
-/**
- * Spearman correlation matrix. Colour is diverging around zero (blue negative, red positive) and every cell also prints
- * its value, so colour never carries the number alone. Click a cell to plot that pair.
- */
+/** Spearman correlation matrix: every cell prints its value and can open the selected indicator pair. */
 export function CorrMatrixChart({ matrix, labels, names, onPick }: {
   matrix: CorrMatrix
   labels: string[]
   names: string[]
   onPick?: (i: number, j: number) => void
 }) {
-  const [ref, width] = useElementWidth<HTMLDivElement>()
-  const [hover, setHover] = useState<{ i: number; j: number; x: number; y: number } | null>(null)
-  const neutral = useActiveTheme() === 'light' ? NEUTRAL_LIGHT : NEUTRAL
-  const k = matrix.ids.length
-  const cell = Math.max(18, Math.min(56, (width - LABEL_W - RIGHT) / k))
-  const height = TOP + k * cell + 4
-  const hv = hover ? { a: names[hover.i], b: names[hover.j], r: matrix.rho[hover.i][hover.j], n: matrix.n[hover.i][hover.j] } : null
+  const [measure, width] = useElementWidth<HTMLDivElement>()
+  const theme = useActiveTheme()
+  const palette = useChartPalette()
+  const neutral = theme === 'light' ? NEUTRAL_LIGHT : NEUTRAL
+  const count = matrix.ids.length
+  const cell = Math.max(19, Math.min(54, (width - LABEL_W - 18) / Math.max(1, count)))
+  const height = 88 + count * cell + 26
+  const option = useMemo<EChartsOption>(() => ({
+    ...chartBase(palette),
+    grid: { left: LABEL_W, right: 16, top: 88, bottom: 28 },
+    xAxis: {
+      type: 'category', data: labels, position: 'top',
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { color: palette.muted, fontSize: cell > 40 ? 10 : 9, rotate: -45, interval: 0, margin: 14, hideOverlap: false },
+    },
+    yAxis: {
+      type: 'category', data: labels, inverse: true,
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { color: palette.muted, fontSize: cell > 40 ? 10 : 9, width: LABEL_W - 12, overflow: 'truncate' },
+    },
+    tooltip: {
+      ...chartBase(palette).tooltip, trigger: 'item',
+      formatter: (raw: unknown) => {
+        const entry = raw as { data?: { i?: number; j?: number; rho?: number | null; n?: number } } | undefined
+        const data = entry?.data
+        if (!data || data.i === undefined || data.j === undefined) return ''
+        const r = data.rho
+        return chartTooltip(`${names[data.i]} × ${names[data.j]}`, [{ value: r == null ? 'Too few countries in common' : `ρ = ${r.toFixed(2)} · ${data.n} countries`, color: r == null ? palette.faint : divergingColor(r, neutral) }, ...(data.i !== data.j && r != null && onPick ? [{ value: 'Click to plot this pair' }] : [])])
+      },
+    },
+    series: [{
+      type: 'heatmap',
+      data: matrix.rho.flatMap((row, i) => row.map((rho, j) => {
+        const diagonal = i === j
+        const fill = rho === null || diagonal ? null : divergingColor(rho, neutral)
+        return {
+          value: [j, i, rho ?? 0], i, j, rho, n: matrix.n[i][j],
+          itemStyle: { color: fill ?? (diagonal ? 'transparent' : palette.surface2), borderColor: diagonal ? palette.grid : palette.surface, borderWidth: diagonal ? 1 : 1.5, borderRadius: 3 },
+          labelText: diagonal ? '1' : rho === null ? '–' : rho.toFixed(2).replace('0.', '.').replace('-', '−'),
+          labelColor: diagonal ? palette.faint : fill && Math.abs(rho ?? 0) >= 0.3 ? inkOn(fill) : palette.muted,
+        }
+      })),
+      label: { show: true, fontSize: cell > 40 ? 10 : cell > 28 ? 9 : 8, formatter: (params: { data?: { labelText?: string } }) => params.data?.labelText ?? '', color: palette.muted },
+      emphasis: { itemStyle: { borderColor: palette.text, borderWidth: 1.5, shadowBlur: 9, shadowColor: `${palette.accent}40` } },
+    }],
+  } as EChartsOption), [cell, labels, matrix.n, matrix.rho, names, neutral, onPick, palette])
 
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <svg width={width} height={height} role="img" aria-label={`Spearman correlation matrix of ${k} country indicators`}>
-        {labels.map((l, j) => (
-          <text key={`c${j}`} transform={`translate(${LABEL_W + j * cell + cell / 2},${TOP - 6}) rotate(-45)`} fontSize={cell > 40 ? 11 : 10} fill="var(--text2)">{l}</text>
-        ))}
-        {labels.map((l, i) => (
-          <text key={`r${i}`} x={LABEL_W - 6} y={TOP + i * cell + cell / 2 - 1} dominantBaseline="central" textAnchor="end" fontSize={cell > 40 ? 11 : 10} fill="var(--text2)">{l}</text>
-        ))}
-        {matrix.rho.map((row, i) => row.map((r, j) => {
-          const diag = i === j
-          const fill = r === null || diag ? null : divergingColor(r, neutral)
-          return (
-            <g key={`${i}-${j}`} style={{ cursor: !diag && r !== null && onPick ? 'pointer' : 'default' }}
-              onPointerMove={e => { const b = ref.current!.getBoundingClientRect(); setHover({ i, j, x: e.clientX - b.left, y: e.clientY - b.top }) }}
-              onPointerLeave={() => setHover(null)} onClick={() => { if (!diag && r !== null) onPick?.(i, j) }}>
-              {/* the diagonal (ρ = 1 by definition) is an outlined cell with a muted 1, so it reads neither as a near-zero grey nor as missing data */}
-              <rect x={LABEL_W + j * cell + (diag ? 0.5 : 0)} y={TOP + i * cell + (diag ? 0.5 : 0)} width={cell - 2 - (diag ? 1 : 0)} height={cell - 2 - (diag ? 1 : 0)} rx={3}
-                fill={fill ?? (diag ? 'none' : 'var(--surface2)')}
-                stroke={hover && hover.i === i && hover.j === j ? 'var(--text1)' : diag ? 'var(--border)' : 'none'} strokeWidth={hover && hover.i === i && hover.j === j ? 1.5 : 1} />
-              <text x={LABEL_W + j * cell + cell / 2 - 1} y={TOP + i * cell + cell / 2 - 1} dominantBaseline="central" textAnchor="middle" fontSize={cell > 40 ? 11.5 : cell > 28 ? 10 : 8.5}
-                fill={diag ? 'var(--text3)' : fill && Math.abs(r!) >= 0.3 ? inkOn(fill) : 'var(--text2)'} style={{ fontVariantNumeric: 'tabular-nums', pointerEvents: 'none' }}>
-                {diag ? '1' : r === null ? '–' : r.toFixed(2).replace('0.', '.').replace('-', '−')}
-              </text>
-            </g>
-          )
-        }))}
-      </svg>
-      <div className="viz-ramp" aria-hidden="true">
-        <span>−1</span>
-        <i style={{ background: `linear-gradient(90deg, ${BELOW}, ${neutral}, ${ABOVE})` }} />
-        <span>+1</span>
-      </div>
-      {hv && hover && (
-        <Tooltip x={hover.x} y={hover.y} width={width}>
-          <div className="viz-tip-h">{hv.a} × {hv.b}</div>
-          <div className="viz-tip-r">{hv.r === null ? 'Too few countries in common' : <><b>ρ = {hv.r.toFixed(2)}</b> · {hv.n} countries</>}</div>
-          {hover.i !== hover.j && hv.r !== null && onPick && <div className="viz-tip-m">Click to plot this pair</div>}
-        </Tooltip>
-      )}
-    </div>
-  )
+  return <div ref={measure} className="chart-measure">
+    <ChartCanvas option={option} height={height} ariaLabel={`Spearman correlation matrix of ${count} country indicators. Each cell shows its coefficient; click a valid pair to plot it.`} onClick={event => {
+      const data = event.data as { i?: number; j?: number; rho?: number | null } | undefined
+      if (data && data.i !== undefined && data.j !== undefined && data.i !== data.j && data.rho != null) onPick?.(data.i, data.j)
+    }} />
+    <div className="viz-ramp" aria-hidden="true"><span>−1</span><i style={{ background: `linear-gradient(90deg, ${BELOW}, ${neutral}, ${ABOVE})` }} /><span>+1</span></div>
+  </div>
 }

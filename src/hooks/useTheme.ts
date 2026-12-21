@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 export type Theme = 'dark' | 'light'
 const KEY = 'ws-theme'
 
-/** The saved theme; dark (the original look) until the user picks one. */
+/** Use the saved preference; default to the dark glass theme. */
 export function initialTheme(): Theme {
   try {
     const saved = localStorage.getItem(KEY)

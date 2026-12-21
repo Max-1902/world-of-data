@@ -255,16 +255,16 @@ export function addHumanitarianLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const p = e.features[0].properties as Record<string, string>
     const coords = (e.features[0].geometry as GeoJSON.Point).coordinates as [number, number]
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:210px;">
-      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);">
         <div style="width:8px;height:8px;border-radius:50%;background:${p.color};flex-shrink:0;"></div>
-        <span style="font-size:11px;font-weight:800;color:#14161a;">UNHCR ${p.city}</span>
+        <span style="font-size:11px;font-weight:800;color:var(--text1);">UNHCR ${p.city}</span>
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.6;">
-        <div><span style="color:#9ca3af;">Office:</span> ${p.name}</div>
-        <div><span style="color:#9ca3af;">Country:</span> ${p.country}</div>
-        <div><span style="color:#9ca3af;">Type:</span> <b style="color:#2563eb;">${p.officeType.toUpperCase()}</b></div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.6;">
+        <div><span style="color:var(--text3);">Office:</span> ${p.name}</div>
+        <div><span style="color:var(--text3);">Country:</span> ${p.country}</div>
+        <div><span style="color:var(--text3);">Type:</span> <b style="color:var(--blue);">${p.officeType.toUpperCase()}</b></div>
       </div>
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCE: UNHCR PRESENCE MAP · unhcr.org</div>
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCE: UNHCR PRESENCE MAP · unhcr.org</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '280px', className: 'cy-popup' })
@@ -280,15 +280,15 @@ export function addHumanitarianLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const coords = (e.features[0].geometry as GeoJSON.Point).coordinates as [number, number]
     const statusLabel = p.status.toUpperCase()
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:210px;">
-      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);">
         <div style="width:8px;height:8px;border-radius:50%;background:${p.statusColor};flex-shrink:0;"></div>
-        <span style="font-size:11px;font-weight:800;color:#14161a;">${p.name}</span>
+        <span style="font-size:11px;font-weight:800;color:var(--text1);">${p.name}</span>
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.6;">
-        <div><span style="color:#9ca3af;">Countries:</span> ${p.country1} ↔ ${p.country2}</div>
-        <div><span style="color:#9ca3af;">Status:</span> <b style="color:${p.statusColor};">${statusLabel}</b></div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.6;">
+        <div><span style="color:var(--text3);">Countries:</span> ${p.country1} ↔ ${p.country2}</div>
+        <div><span style="color:var(--text3);">Status:</span> <b style="color:${p.statusColor};">${statusLabel}</b></div>
       </div>
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCE: UNHCR BORDER CROSSING POINTS</div>
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCE: UNHCR BORDER CROSSING POINTS</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '280px', className: 'cy-popup' })
@@ -303,16 +303,16 @@ export function addHumanitarianLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const p = e.features[0].properties as Record<string, string>
     const statusLabel = p.status.toUpperCase()
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:210px;">
-      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);">
         <div style="width:8px;height:8px;border-radius:50%;background:${p.statusColor};flex-shrink:0;"></div>
-        <span style="font-size:11px;font-weight:800;color:#14161a;">${p.name}</span>
+        <span style="font-size:11px;font-weight:800;color:var(--text1);">${p.name}</span>
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.6;">
-        <div><span style="color:#9ca3af;">Countries:</span> ${p.country1} ↔ ${p.country2}</div>
-        <div><span style="color:#9ca3af;">Status:</span> <b style="color:${p.statusColor};">${statusLabel}</b></div>
-        <div><span style="color:#9ca3af;">Crossing axis:</span> mapped to true bearing</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.6;">
+        <div><span style="color:var(--text3);">Countries:</span> ${p.country1} ↔ ${p.country2}</div>
+        <div><span style="color:var(--text3);">Status:</span> <b style="color:${p.statusColor};">${statusLabel}</b></div>
+        <div><span style="color:var(--text3);">Crossing axis:</span> mapped to true bearing</div>
       </div>
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCE: UNHCR BORDER CROSSING POINTS</div>
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCE: UNHCR BORDER CROSSING POINTS</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '280px', className: 'cy-popup' })
@@ -329,17 +329,17 @@ export function addHumanitarianLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const pop = Number(p.pop ?? 0)
     const fmt = (n: number) => n >= 1_000_000 ? (n / 1_000_000).toFixed(1) + 'M' : n >= 1_000 ? (n / 1_000).toFixed(0) + 'K' : n.toString()
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:220px;">
-      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);">
         <div style="width:8px;height:8px;border-radius:50%;background:${p.color};flex-shrink:0;"></div>
-        <span style="font-size:11px;font-weight:800;color:#14161a;">${p.name}</span>
+        <span style="font-size:11px;font-weight:800;color:var(--text1);">${p.name}</span>
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.6;">
-        <div><span style="color:#9ca3af;">Country:</span> ${p.country}</div>
-        <div><span style="color:#9ca3af;">Population:</span> <b style="color:${p.color};">${fmt(pop)} people</b></div>
-        <div><span style="color:#9ca3af;">Type:</span> ${String(p.campType).replace('_', ' ').toUpperCase()}</div>
-        ${p.notes ? `<div style="margin-top:3px;font-size:10px;color:#9ca3af;">${p.notes}</div>` : ''}
+      <div style="font-size:11px;color:var(--text2);line-height:1.6;">
+        <div><span style="color:var(--text3);">Country:</span> ${p.country}</div>
+        <div><span style="color:var(--text3);">Population:</span> <b style="color:${p.color};">${fmt(pop)} people</b></div>
+        <div><span style="color:var(--text3);">Type:</span> ${String(p.campType).replace('_', ' ').toUpperCase()}</div>
+        ${p.notes ? `<div style="margin-top:3px;font-size:10px;color:var(--text3);">${p.notes}</div>` : ''}
       </div>
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCE: UNHCR POPULATION REFERENCE POINTS</div>
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCE: UNHCR POPULATION REFERENCE POINTS</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '290px', className: 'cy-popup' })

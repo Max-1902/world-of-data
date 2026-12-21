@@ -119,10 +119,10 @@ export function buildFlightHTML(p: Record<string, unknown>, meta?: AircraftMeta)
   const spdKts = p.velocity ? Math.round(Number(p.velocity) * 1.944) : null
   const hdg    = p.heading != null ? `${Math.round(Number(p.heading))}° ${headingToCompass(Number(p.heading))}` : '—'
   const status = p.on_ground ? 'ON GROUND' : 'AIRBORNE'
-  const statusColor = p.on_ground ? '#d97706' : '#16a34a'
+  const statusColor = p.on_ground ? 'var(--amber)' : 'var(--green)'
 
   const row = (label: string, val: string) =>
-    `<tr><td style="color:#6b7280;font-size:10px;letter-spacing:.1em;padding:2px 8px 2px 0;text-transform:uppercase;white-space:nowrap;">${label}</td><td style="color:#14161a;text-align:right;">${val}</td></tr>`
+    `<tr><td style="color:var(--text2);font-size:10px;letter-spacing:.1em;padding:2px 8px 2px 0;text-transform:uppercase;white-space:nowrap;">${label}</td><td style="color:var(--text1);text-align:right;">${val}</td></tr>`
 
   // Aircraft info section (from hexdb)
   let aircraftSection = ''
@@ -130,19 +130,19 @@ export function buildFlightHTML(p: Record<string, unknown>, meta?: AircraftMeta)
     const parts: string[] = []
     if (meta.type || meta.icaoType) {
       const label = meta.type || meta.icaoType || ''
-      parts.push(`<span style="color:#14161a;font-size:11px;font-weight:600;">${esc(label)}</span>`)
+      parts.push(`<span style="color:var(--text1);font-size:11px;font-weight:600;">${esc(label)}</span>`)
     }
     if (meta.manufacturer) {
-      parts.push(`<span style="color:#6b7280;font-size:10px;letter-spacing:.05em;">${esc(meta.manufacturer)}</span>`)
+      parts.push(`<span style="color:var(--text2);font-size:10px;letter-spacing:.05em;">${esc(meta.manufacturer)}</span>`)
     }
     if (meta.owner) {
-      parts.push(`<span style="color:#16a34a;font-size:10px;">${esc(meta.owner)}</span>`)
+      parts.push(`<span style="color:var(--green);font-size:10px;">${esc(meta.owner)}</span>`)
     }
     if (meta.registration) {
-      parts.push(`<span style="color:#6b7280;font-size:10px;letter-spacing:.06em;">${esc(meta.registration)}</span>`)
+      parts.push(`<span style="color:var(--text2);font-size:10px;letter-spacing:.06em;">${esc(meta.registration)}</span>`)
     }
     if (parts.length) {
-      aircraftSection = `<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid #e5e7eb;margin-bottom:4px;">${parts.join('')}</div>`
+      aircraftSection = `<div style="display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:4px;">${parts.join('')}</div>`
     }
   }
 
@@ -150,21 +150,21 @@ export function buildFlightHTML(p: Record<string, unknown>, meta?: AircraftMeta)
   let photoSection = ''
   if (meta?.photoUrl) {
     photoSection = `
-      <div style="margin-top:6px;border-top:1px solid #e5e7eb;padding-top:6px;">
-        <img src="${esc(meta.photoUrl)}" style="width:100%;height:auto;display:block;border:1px solid #e5e7eb;opacity:0.96;" onerror="this.style.display='none'" />
-        ${meta.photographer ? `<div style="font-size:9px;color:#9ca3af;letter-spacing:.06em;margin-top:2px;text-align:right;">photo: ${esc(meta.photographer)}</div>` : ''}
+      <div style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
+        <img src="${esc(meta.photoUrl)}" style="width:100%;height:auto;display:block;border:1px solid var(--border);opacity:0.96;" onerror="this.style.display='none'" />
+        ${meta.photographer ? `<div style="font-size:9px;color:var(--text3);letter-spacing:.06em;margin-top:2px;text-align:right;">photo: ${esc(meta.photographer)}</div>` : ''}
       </div>`
   }
 
   // Loading indicator when meta hasn't arrived yet
   const loadingSection = meta === undefined
-    ? `<div id="flight-meta-loading" style="padding:4px 0;font-size:10px;color:#9ca3af;letter-spacing:.1em;text-align:center;">LOADING AIRCRAFT DATA…</div>`
+    ? `<div id="flight-meta-loading" style="padding:4px 0;font-size:10px;color:var(--text3);letter-spacing:.1em;text-align:center;">LOADING AIRCRAFT DATA…</div>`
     : ''
 
   return `
     <div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:220px;max-width:280px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #e5e7eb;">
-        <span style="font-size:15px;font-weight:800;color:#14161a;letter-spacing:.06em;font-variant-numeric:tabular-nums;">${cs}</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+        <span style="font-size:15px;font-weight:800;color:var(--text1);letter-spacing:.06em;font-variant-numeric:tabular-nums;">${cs}</span>
         <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${typeColor};border:1px solid ${typeColor}55;padding:1px 6px;">${typeLabel.toUpperCase()}</span>
       </div>
       ${aircraftSection}

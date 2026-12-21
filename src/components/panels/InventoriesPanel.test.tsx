@@ -3,6 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import type { EiaResult } from '../../services/eia'
 
+vi.mock('../charts/ChartCanvas', async () => {
+  const actual = await vi.importActual<typeof import('../charts/ChartCanvas')>('../charts/ChartCanvas')
+  const mock = await import('../../test/mockChartCanvas')
+  return { ...actual, ChartCanvas: mock.ChartCanvas }
+})
+
 const DAY = 86_400_000
 const start = Date.UTC(2019, 0, 4)
 const weekly = (n: number, f: (i: number) => number) =>
@@ -34,7 +40,8 @@ describe('InventoriesPanel', () => {
     expect(card.textContent).toContain('+0.01 M bbl') // +10 thousand barrels week on week
     expect(card.textContent).toContain('build')
     expect(card.textContent).toMatch(/vs 5-yr average[+−]\d/)
-    expect(card.querySelector('polygon')).toBeTruthy() // 5-yr range band
+    const option = JSON.parse(card.querySelector('[data-testid="echarts-options"]')?.textContent ?? '{}')
+    expect(option.series.some((series: { name?: string; areaStyle?: unknown }) => series.name === 'interval-range-range' && series.areaStyle)).toBe(true)
   })
 
   it('lists every shown week in the table view, and the range switch changes how many', async () => {

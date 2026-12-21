@@ -64,11 +64,11 @@ export function addOilGasLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
         <div style="margin:3px 0;">
           <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:1px;">
             <span style="color:${METRIC_COLORS[m]};font-weight:700;">${METRIC_LABELS[m]}</span>
-            <span style="color:#9ca3af;">${country.years[m] ? `${country.years[m]} · #${rank} of ${OIL_GAS_DATA.filter(c => c[m] > 0).length}` : 'not reported'}</span>
+            <span style="color:var(--text3);">${country.years[m] ? `${country.years[m]} · #${rank} of ${OIL_GAS_DATA.filter(c => c[m] > 0).length}` : 'not reported'}</span>
           </div>
-          <div style="background:#fafbfc;height:10px;position:relative;border:1px solid #e5e7eb;">
+          <div style="background:var(--surface2);height:10px;position:relative;border:1px solid var(--border);">
             <div style="position:absolute;top:0;left:0;height:100%;width:${pct}%;background:${METRIC_COLORS[m]};opacity:0.7;"></div>
-            <span style="position:absolute;right:3px;top:0;font-size:10px;color:#14161a;line-height:10px;">${formatValue(val, m)}</span>
+            <span style="position:absolute;right:3px;top:0;font-size:10px;color:var(--text1);line-height:10px;">${formatValue(val, m)}</span>
           </div>
         </div>`
     }).join('')
@@ -78,12 +78,12 @@ export function addOilGasLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
 
     const html = `<div style="font-family:'Inter',-apple-system,sans-serif;padding:10px 12px;min-width:260px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:#ea580c;letter-spacing:.08em;">${country.name}</span>
-        <span style="font-size:10px;color:#6b7280;border:1px solid #e5e7eb;padding:0 4px;letter-spacing:.1em;">${country.iso2}</span>
+        <span style="font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.08em;">${country.name}</span>
+        <span style="font-size:10px;color:var(--text2);border:1px solid var(--border);padding:0 4px;letter-spacing:.1em;">${country.iso2}</span>
       </div>
-      <div style="font-size:10px;color:#9ca3af;letter-spacing:.12em;margin-bottom:6px;">${country.region.toUpperCase()} · REGION RANK #${regionRank}</div>
+      <div style="font-size:10px;color:var(--text3);letter-spacing:.12em;margin-bottom:6px;">${country.region.toUpperCase()} · REGION RANK #${regionRank}</div>
       ${bars}
-      <div style="margin-top:6px;font-size:9px;color:#9ca3af;letter-spacing:.08em;">SOURCE: ${OIL_GAS_SOURCE.name.toUpperCase()} · YEAR SHOWN PER VALUE · RANKS AMONG MAPPED COUNTRIES</div>
+      <div style="margin-top:6px;font-size:9px;color:var(--text3);letter-spacing:.08em;">SOURCE: ${OIL_GAS_SOURCE.name.toUpperCase()} · YEAR SHOWN PER VALUE · RANKS AMONG MAPPED COUNTRIES</div>
     </div>`
 
     if (popupRef.current) popupRef.current.remove()

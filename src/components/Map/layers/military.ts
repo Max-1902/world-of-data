@@ -47,18 +47,18 @@ export function addMilitaryLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const coords = (e.features[0].geometry as GeoJSON.Point).coordinates as [number, number]
     const color  = String(p.color || '#888')
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:230px;max-width:290px;">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;gap:6px;">
-        <span style="font-size:12px;font-weight:800;color:#14161a;line-height:1.3;">${p.name}</span>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);gap:6px;">
+        <span style="font-size:12px;font-weight:800;color:var(--text1);line-height:1.3;">${p.name}</span>
         <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${color};border:1px solid ${color}55;padding:1px 5px;flex-shrink:0;">${p.typeLabel}</span>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:6px;font-size:10px;">
-        <span style="color:#6b7280;">⚑ <b style="color:#14161a">${p.operator}</b></span>
-        <span style="color:#6b7280;">◉ <b style="color:#2563eb">${p.host}</b></span>
-        ${p.personnel ? `<span style="color:#6b7280;">☰ <b style="color:#2563eb">${Number(p.personnel).toLocaleString()}</b></span>` : ''}
+        <span style="color:var(--text2);">⚑ <b style="color:var(--text1)">${p.operator}</b></span>
+        <span style="color:var(--text2);">◉ <b style="color:var(--blue)">${p.host}</b></span>
+        ${p.personnel ? `<span style="color:var(--text2);">☰ <b style="color:var(--blue)">${Number(p.personnel).toLocaleString()}</b></span>` : ''}
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.55;margin-bottom:6px;">${p.notes}</div>
-      ${p.nuclear ? `<div style="font-size:10px;color:#dc2626;border:1px solid #dc262633;background:rgba(220,38,38,0.08);padding:2px 6px;display:inline-flex;align-items:center;gap:4px;">☢ NUCLEAR-CAPABLE / NUCLEAR WEAPONS STORAGE</div>` : ''}
-      ${p.since ? `<div style="margin-top:4px;font-size:10px;color:#9ca3af;">Established: ${p.since} · ${String(p.status||'').toUpperCase()}</div>` : ''}
+      <div style="font-size:11px;color:var(--text2);line-height:1.55;margin-bottom:6px;">${p.notes}</div>
+      ${p.nuclear ? `<div style="font-size:10px;color:var(--red);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);background:var(--red-soft);padding:2px 6px;display:inline-flex;align-items:center;gap:4px;">☢ NUCLEAR-CAPABLE / NUCLEAR WEAPONS STORAGE</div>` : ''}
+      ${p.since ? `<div style="margin-top:4px;font-size:10px;color:var(--text3);">Established: ${p.since} · ${String(p.status||'').toUpperCase()}</div>` : ''}
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '310px', className: 'cy-popup' })

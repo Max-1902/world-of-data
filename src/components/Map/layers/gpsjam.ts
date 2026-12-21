@@ -112,14 +112,14 @@ export function addGpsJamLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
           <div style="width:8px;height:8px;border-radius:50%;background:${sevColor};box-shadow:0 0 8px ${sevColor}88;"></div>
           <span style="font-size:12px;font-weight:700;color:${sevColor};letter-spacing:.06em;">GPS INTERFERENCE</span>
         </div>
-        <div style="font-size:10px;color:#9ca3af;letter-spacing:.12em;margin-bottom:6px;">${String(p.date)} (UTC DAY)</div>
+        <div style="font-size:10px;color:var(--text3);letter-spacing:.12em;margin-bottom:6px;">${String(p.date)} (UTC DAY)</div>
         <div style="display:grid;grid-template-columns:90px 1fr;gap:3px 8px;font-size:11px;">
-          <span style="color:#9ca3af;">Level</span><span style="color:${sevColor};font-weight:700;">${String(p.severityLabel)}</span>
-          <span style="color:#9ca3af;">Degraded</span><span style="color:#14161a;">${String(p.pctLabel)} of aircraft</span>
-          <span style="color:#9ca3af;">Aircraft seen</span><span style="color:#14161a;">${Number(p.bad)} degraded · ${Number(p.good)} good</span>
+          <span style="color:var(--text3);">Level</span><span style="color:${sevColor};font-weight:700;">${String(p.severityLabel)}</span>
+          <span style="color:var(--text3);">Degraded</span><span style="color:var(--text1);">${String(p.pctLabel)} of aircraft</span>
+          <span style="color:var(--text3);">Aircraft seen</span><span style="color:var(--text1);">${Number(p.bad)} degraded · ${Number(p.good)} good</span>
         </div>
-        <div style="margin-top:6px;font-size:10px;color:#6b7280;line-height:1.5;">Share of aircraft crossing this ~22 km cell that reported low navigation accuracy. Suggests jamming or spoofing but can't prove the cause.</div>
-        <div style="margin-top:5px;font-size:9px;color:#9ca3af;letter-spacing:.08em;">SOURCE: ${GPSJAM_ATTRIBUTION}</div>
+        <div style="margin-top:6px;font-size:10px;color:var(--text2);line-height:1.5;">Share of aircraft crossing this ~22 km cell that reported low navigation accuracy. Suggests jamming or spoofing but can't prove the cause.</div>
+        <div style="margin-top:5px;font-size:9px;color:var(--text3);letter-spacing:.08em;">SOURCE: ${GPSJAM_ATTRIBUTION}</div>
       </div>`
       if (popupRef.current) popupRef.current.remove()
       popupRef.current = new mapboxgl.Popup({ maxWidth: '310px', className: 'cy-popup' })

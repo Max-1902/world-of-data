@@ -9,7 +9,7 @@ const TABS = ['GENERAL', 'LAYERS', 'DATA SOURCES', 'API KEYS', 'DISPLAY', 'ABOUT
 type Tab = typeof TABS[number]
 const TAB_LABEL: Record<Tab, string> = { GENERAL: 'General', LAYERS: 'Layers', 'DATA SOURCES': 'Data sources', 'API KEYS': 'API keys', DISPLAY: 'Display', ABOUT: 'About' }
 
-// Data sources registry (from old InfoModal)
+// Data sources shown in Settings so source notes stay beside the layer controls.
 const DATA_SOURCES: { category: string; items: { label: string; source: string; notes: string }[] }[] = [
   {
     category: 'AIR DOMAIN',
@@ -123,8 +123,8 @@ interface Props {
 }
 
 const s = {
-  label: { fontSize: 11, fontWeight: 500, color: 'var(--text2)' },
-  value: { fontSize: 11, color: 'var(--text1)', fontFamily: 'Inter, -apple-system, sans-serif' },
+  label: { minWidth: 0, fontSize: 11, fontWeight: 500, color: 'var(--text2)' },
+  value: { flex: '0 1 62%', minWidth: 0, color: 'var(--text1)', fontFamily: 'Inter, -apple-system, sans-serif', fontSize: 11, textAlign: 'right' as const },
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid var(--border)' },
   sectionTitle: { fontSize: 11, fontWeight: 700, letterSpacing: '.04em', color: 'var(--text1)', textTransform: 'uppercase' as const, marginBottom: 10, marginTop: 20 },
 }
@@ -363,6 +363,12 @@ function ApiKeysTab() {
 function DisplayTab() {
   return (
     <div>
+      <div style={s.sectionTitle}>Appearance</div>
+      <div style={s.row}>
+        <span style={s.label}>Theme</span>
+        <span style={s.value}>Dark smoked glass or light frost; switch from the top bar</span>
+      </div>
+
       <div style={s.sectionTitle}>Typography</div>
       <div style={s.row}>
         <span style={s.label}>UI font</span>
@@ -393,12 +399,12 @@ function DisplayTab() {
 
       <div style={s.sectionTitle}>Layout</div>
       <div style={s.row}>
-        <span style={s.label}>Command panel</span>
-        <span style={s.value}>Right side, resizable</span>
+        <span style={s.label}>Workspaces</span>
+        <span style={s.value}>Grouped panels in the left navigation</span>
       </div>
       <div style={s.row}>
-        <span style={s.label}>Observe tray</span>
-        <span style={s.value}>Bottom, 6 slots, resizable</span>
+        <span style={s.label}>Floating panels</span>
+        <span style={s.value}>Move, resize, arrange, and save layouts from the bottom bar</span>
       </div>
     </div>
   )

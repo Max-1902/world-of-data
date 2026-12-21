@@ -45,19 +45,19 @@ export function addPortLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const p = e.features[0].properties as Record<string, unknown>
     const coords = (e.features[0].geometry as GeoJSON.Point).coordinates as [number, number]
     const color = String(p.color || '#00ccff')
-    const calls = p.portCalls != null ? `<span style="color:#6b7280;">⚓ <b style="color:#2563eb">${Number(p.portCalls).toLocaleString()} calls</b> · ${p.tradeMt} Mt (${p.activityYear})</span>` : ''
+    const calls = p.portCalls != null ? `<span style="color:var(--text2);">⚓ <b style="color:var(--blue)">${Number(p.portCalls).toLocaleString()} calls</b> · ${p.tradeMt} Mt (${p.activityYear})</span>` : ''
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:230px;max-width:290px;">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;gap:6px;">
-        <span style="font-size:12px;font-weight:800;color:#14161a;line-height:1.3;">⎈ ${p.name}</span>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);gap:6px;">
+        <span style="font-size:12px;font-weight:800;color:var(--text1);line-height:1.3;">⎈ ${p.name}</span>
         <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${color};border:1px solid ${color}55;padding:1px 5px;flex-shrink:0;">${p.typeLabel}</span>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:6px;font-size:10px;flex-wrap:wrap;">
-        <span style="color:#6b7280;">⚑ <b style="color:#14161a">${p.country}</b></span>
+        <span style="color:var(--text2);">⚑ <b style="color:var(--text1)">${p.country}</b></span>
         ${calls}
       </div>
-      <div style="font-size:11px;color:#14161a;margin-bottom:4px;">▣ <b>${p.topIndustry}</b></div>
-      ${p.notes ? `<div style="font-size:10px;color:#6b7280;margin-top:4px;">${p.notes}</div>` : ''}
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCE: IMF PORTWATCH (${p.portwatchName}${p.locode ? ` · ${p.locode}` : ''}) · CALLS & TONNES ESTIMATED FROM AIS</div>
+      <div style="font-size:11px;color:var(--text1);margin-bottom:4px;">▣ <b>${p.topIndustry}</b></div>
+      ${p.notes ? `<div style="font-size:10px;color:var(--text2);margin-top:4px;">${p.notes}</div>` : ''}
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCE: IMF PORTWATCH (${p.portwatchName}${p.locode ? ` · ${p.locode}` : ''}) · CALLS & TONNES ESTIMATED FROM AIS</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '310px', className: 'cy-popup' })

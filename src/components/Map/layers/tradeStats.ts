@@ -50,11 +50,11 @@ export function addTradeStatsLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const topExp = p.topExportPartners.slice(0, 3).map(x => `${x.country} (${x.pct}%)`).join(', ')
     const topImp = p.topImportPartners.slice(0, 3).map(x => `${x.country} (${x.pct}%)`).join(', ')
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:230px;max-width:300px;">
-      <div style="font-size:13px;font-weight:800;color:#14161a;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;">${p.name}</div>
-      <div style="font-size:11px;color:#374151;margin-bottom:3px;">Exports to: ${topExp}</div>
-      <div style="font-size:11px;color:#374151;margin-bottom:3px;">Imports from: ${topImp}</div>
-      ${p.tradeBalance != null ? `<div style="font-size:11px;color:#374151;">Trade balance: <b style="color:${p.tradeBalance >= 0 ? '#16a34a' : '#dc2626'}">${p.tradeBalance >= 0 ? '+' : ''}$${p.tradeBalance}B</b></div>` : ''}
-      ${p.dependencies?.length ? `<div style="margin-top:6px;font-size:10px;color:#6b7280;line-height:1.5;">${p.dependencies.join(' · ')}</div>` : ''}
+      <div style="font-size:13px;font-weight:800;color:var(--text1);margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--border);">${p.name}</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:3px;">Exports to: ${topExp}</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:3px;">Imports from: ${topImp}</div>
+      ${p.tradeBalance != null ? `<div style="font-size:11px;color:var(--text2);">Trade balance: <b style="color:${p.tradeBalance >= 0 ? 'var(--green)' : 'var(--red)'}">${p.tradeBalance >= 0 ? '+' : ''}$${p.tradeBalance}B</b></div>` : ''}
+      ${p.dependencies?.length ? `<div style="margin-top:6px;font-size:10px;color:var(--text2);line-height:1.5;">${p.dependencies.join(' · ')}</div>` : ''}
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '320px', className: 'cy-popup' })

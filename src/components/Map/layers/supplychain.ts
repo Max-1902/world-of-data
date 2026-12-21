@@ -45,20 +45,20 @@ export function addSupplyChainLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     if (!e.features?.[0]) return
     const p = e.features[0].properties as Record<string, unknown>
     const color = String(p.color || '#00ccff')
-    const share = p.globalShare ? `<span style="color:#d97706;font-weight:700;">${p.globalShare}% global share</span>` : ''
+    const share = p.globalShare ? `<span style="color:var(--amber);font-weight:700;">${p.globalShare}% global share</span>` : ''
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:240px;max-width:310px;">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;gap:6px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);gap:6px;">
         <span style="font-size:12px;font-weight:800;color:${color};line-height:1.3;">${p.name}</span>
         <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${color};border:1px solid ${color}55;padding:1px 5px;flex-shrink:0;">${p.typeLabel}</span>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:5px;font-size:10px;flex-wrap:wrap;">
-        <span style="color:#6b7280;">▦ <b style="color:#14161a">${p.operator}</b></span>
-        <span style="color:#6b7280;">⚑ <b style="color:#14161a">${p.country}</b></span>
+        <span style="color:var(--text2);">▦ <b style="color:var(--text1)">${p.operator}</b></span>
+        <span style="color:var(--text2);">⚑ <b style="color:var(--text1)">${p.country}</b></span>
       </div>
-      <div style="font-size:11px;color:#14161a;margin-bottom:4px;">⚙ <b>${p.product}</b></div>
+      <div style="font-size:11px;color:var(--text1);margin-bottom:4px;">⚙ <b>${p.product}</b></div>
       ${share ? `<div style="font-size:11px;margin-bottom:4px;">${share}</div>` : ''}
-      ${p.notes ? `<div style="font-size:10px;color:#6b7280;margin-top:4px;">${p.notes}</div>` : ''}
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;word-break:break-word;">SOURCE: ${p.source} · checked ${p.asOf}</div>
+      ${p.notes ? `<div style="font-size:10px;color:var(--text2);margin-top:4px;">${p.notes}</div>` : ''}
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);word-break:break-word;">SOURCE: ${p.source} · checked ${p.asOf}</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '330px', className: 'cy-popup' })

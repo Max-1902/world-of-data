@@ -10,6 +10,17 @@ import { HeatmapChart } from './HeatmapChart'
 import { MagnitudeChart } from './MagnitudeChart'
 import type { CorrMatrix } from '../../utils/countryStats'
 
+vi.mock('./ChartCanvas', async () => {
+  const actual = await vi.importActual<typeof import('./ChartCanvas')>('./ChartCanvas')
+  const mock = await import('../../test/mockChartCanvas')
+  return { ...actual, ChartCanvas: mock.ChartCanvas }
+})
+
+function chartOptions(container?: HTMLElement) {
+  const root = container ?? document.body
+  return JSON.parse(within(root).getByTestId('echarts-options').textContent ?? '{}') as Record<string, any>
+}
+
 describe('ChartFrame', () => {
   const table = { columns: ['Region', 'Count'], rows: [['Alpha', 3], ['Beta', 5]] }
 
@@ -40,51 +51,29 @@ describe('ChartFrame', () => {
 describe('BarsChart', () => {
   const items = [{ label: 'Mon', value: 4 }, { label: 'Tue', value: 0 }, { label: 'Wed', value: 12, detail: 'peak day' }]
 
-  it('draws a labelled bar per non-zero value and an accessible name', () => {
-    const { container } = render(<BarsChart items={items} ariaLabel="Fires per day" unit="fires" />)
-    expect(screen.getByRole('img', { name: 'Fires per day' })).toBeTruthy()
-    // a zero bar draws no path; the other two do
-    expect(container.querySelectorAll('svg path')).toHaveLength(2)
-    // few bars → the value sits on each cap, and every x label is shown
-    expect(screen.getAllByText('Mon').length).toBeGreaterThan(0)
-    // the cap label (bold) — the axis may also end on a '12' tick now that it hugs the data
-    expect(screen.getAllByText('12').some(t => t.getAttribute('font-weight') === '600')).toBe(true)
+  it('passes all values and category labels to the accessible ECharts canvas', () => {
+    render(<BarsChart items={items} ariaLabel="Fires per day" unit="fires" />)
+    expect(screen.getByRole('img', { name: /Fires per day/ })).toBeTruthy()
+    const option = chartOptions()
+    expect(option.series[0].data).toEqual([4, 0, 12])
+    expect(option.xAxis.data).toEqual(['Mon', 'Tue', 'Wed'])
+    expect(option.series[0].label.show).toBe(true)
+    expect(screen.getByTestId('echarts-tooltips').textContent).toContain('peak day')
   })
 
-  it('shows a hover readout with the value, unit and detail', () => {
-    const { container } = render(<BarsChart items={items} ariaLabel="Fires per day" unit="fires" />)
-    const groups = container.querySelectorAll('svg g > rect[fill="transparent"]')
-    fireEvent.pointerMove(groups[2].parentElement!, { clientX: 100, clientY: 40 })
-    const tip = screen.getByRole('status')
-    expect(tip.textContent).toContain('Wed')
-    expect(tip.textContent).toContain('12')
-    expect(tip.textContent).toContain('fires')
-    expect(tip.textContent).toContain('peak day')
-    fireEvent.pointerLeave(groups[2].parentElement!)
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('on touch a tap opens the readout, it survives the finger lifting, and a tap outside closes it', () => {
-    const { container } = render(<div><BarsChart items={items} ariaLabel="Fires per day" unit="fires" /><button>elsewhere</button></div>)
-    const bar = container.querySelectorAll('svg g > rect[fill="transparent"]')[2].parentElement!
-    fireEvent.pointerDown(bar, { clientX: 100, clientY: 40, pointerType: 'touch' })
-    expect(screen.getByRole('status').textContent).toContain('Wed')
-    fireEvent.pointerLeave(bar, { pointerType: 'touch' })
-    expect(screen.getByRole('status').textContent).toContain('Wed')
-    fireEvent.pointerDown(screen.getByText('elsewhere'), { pointerType: 'touch' })
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('thins x labels with tickEvery', () => {
+  it('thins dense x-axis labels by the requested interval', () => {
     const many = Array.from({ length: 24 }, (_, i) => ({ label: `${i}h`, value: i + 1 }))
     const { container } = render(<BarsChart items={many} ariaLabel="By hour" unit="x" tickEvery={6} />)
-    const labels = [...container.querySelectorAll('text')].map(t => t.textContent)
-    expect(labels).toContain('0h'); expect(labels).toContain('6h'); expect(labels).toContain('18h')
+    const labels = within(container).getByTestId('echarts-axis-labels').textContent ?? ''
+    expect(labels).toContain('0h')
+    expect(labels).toContain('6h')
+    expect(labels).toContain('18h')
     expect(labels).not.toContain('5h')
   })
 
-  it('does not crash with no data', () => {
+  it('renders an empty data series without throwing', () => {
     expect(() => render(<BarsChart items={[]} ariaLabel="empty" unit="x" />)).not.toThrow()
+    expect(screen.getByRole('img', { name: /empty/ })).toBeTruthy()
   })
 })
 
@@ -94,36 +83,31 @@ describe('RankChart', () => {
     { key: 'b', label: 'A very long country name indeed', value: 5, text: '5.0', detail: 'est. 2022' },
   ]
 
-  it('reports which row was clicked and truncates long labels', () => {
+  it('keeps ranked labels and direct values, and selects a clicked country', () => {
     const onSelect = vi.fn()
     render(<RankChart items={items} ariaLabel="Top countries" onSelect={onSelect} />)
     expect(screen.getByRole('img', { name: 'Top countries' })).toBeTruthy()
-    fireEvent.click(screen.getByText('Japan'))
+    const option = chartOptions()
+    expect(option.yAxis.data).toEqual(items.map(item => item.label))
+    expect(option.series[0].data).toEqual([10, 5])
+    fireEvent.click(screen.getByTestId('chart-point-0-0'))
     expect(onSelect).toHaveBeenCalledWith('a')
-    expect(screen.getByText(/^A very long .*…$/)).toBeTruthy()
-  })
-
-  it('shows the detail line on hover', () => {
-    render(<RankChart items={items} ariaLabel="Top countries" />)
-    fireEvent.pointerMove(screen.getByText('5.0').parentElement!, { clientX: 60, clientY: 30 })
-    expect(screen.getByRole('status').textContent).toContain('est. 2022')
+    expect(screen.getByTestId('echarts-axis-labels').textContent).toContain('A very long')
+    expect(screen.getByTestId('echarts-tooltips').textContent).toContain('est. 2022')
   })
 })
 
 describe('RankChart sizeWith', () => {
   const above = [{ key: 'a', label: 'Japan', value: 3, text: '+3.0 σ' }]
   const below = [{ key: 'b', label: 'Central African Republic', value: 1.5, text: '−1.5 σ' }]
-  const bar = (c: HTMLElement) => c.querySelector('svg path')!.getAttribute('d')!
-  const startX = (d: string) => Number(d.slice(1).split(',')[0])
-  const endX = (d: string) => Math.max(...[...d.matchAll(/H([\d.]+)/g)].map(m => Number(m[1])))
 
-  it('stacked charts share one label column and one bar scale', () => {
-    const all = [...above, ...below]
-    const a = render(<RankChart items={above} sizeWith={all} ariaLabel="above" />).container
-    const b = render(<RankChart items={below} sizeWith={all} ariaLabel="below" />).container
-    expect(startX(bar(a))).toBe(startX(bar(b)))                 // bars start at the same x
-    const lenA = endX(bar(a)) - startX(bar(a)), lenB = endX(bar(b)) - startX(bar(b))
-    expect(lenB / lenA).toBeCloseTo(0.5, 1)                     // 1.5σ draws half as long as 3σ
+  it('uses a shared category width and quantitative scale for stacked comparison charts', () => {
+    const a = render(<RankChart items={above} sizeWith={[...above, ...below]} ariaLabel="above" />).container
+    const b = render(<RankChart items={below} sizeWith={[...above, ...below]} ariaLabel="below" />).container
+    const optionA = chartOptions(a), optionB = chartOptions(b)
+    expect(optionA.grid.left).toBe(optionB.grid.left)
+    expect(optionA.xAxis.max).toBe(optionB.xAxis.max)
+    expect(optionB.series[0].data[0] / optionA.series[0].data[0]).toBe(0.5)
   })
 })
 
@@ -134,17 +118,17 @@ describe('CorrMatrixChart', () => {
     n: [[150, 140], [140, 150]],
   } as unknown as CorrMatrix
 
-  it('prints each coefficient and lets a cell be picked', () => {
+  it('keeps each correlation coefficient and lets a valid cell open its pair', () => {
     const onPick = vi.fn()
-    const { container } = render(<CorrMatrixChart matrix={matrix} labels={['GDP', 'Life']} names={['GDP', 'Life expectancy']} onPick={onPick} />)
+    render(<CorrMatrixChart matrix={matrix} labels={['GDP', 'Life']} names={['GDP', 'Life expectancy']} onPick={onPick} />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain('2 country indicators')
-    expect(container.textContent).toContain('.82')   // coefficients print without a leading zero
-    const cells = [...container.querySelectorAll('svg g')].filter(g => (g as SVGGElement).style.cursor === 'pointer')
-    expect(cells.length).toBeGreaterThan(0)
-    fireEvent.click(cells[0])
-    expect(onPick).toHaveBeenCalledTimes(1)
-    const [i, j] = onPick.mock.calls[0]
-    expect(i).not.toBe(j)   // the diagonal is not pickable
+    const cells = chartOptions().series[0].data
+    expect(cells).toHaveLength(4)
+    expect(cells[1].labelText).toBe('.82')
+    fireEvent.click(screen.getByTestId('chart-point-0-0')) // diagonal is not selectable
+    expect(onPick).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('chart-point-0-1'))
+    expect(onPick).toHaveBeenCalledWith(0, 1)
   })
 })
 
@@ -156,45 +140,37 @@ describe('TimeSeriesChart', () => {
     fmtTick: (t: number) => `${new Date(t).getUTCHours()}h`, fmtTitle: (t: number) => `at ${new Date(t).getUTCHours()}:00`,
   }
 
-  it('renders a labelled chart with a legend and first/middle/last ticks', () => {
+  it('renders both series, the legend, and width-aware first/middle/last ticks', () => {
     const { container } = render(<TimeSeriesChart {...props} />)
     expect(screen.getByRole('img', { name: /Detections per hour\./ })).toBeTruthy()
-    expect(screen.getByText('3h avg')).toBeTruthy()
-    const ticks = [...container.querySelectorAll('svg text')].map(t => t.textContent)
-    expect(ticks).toEqual(expect.arrayContaining(['0h', '2h', '5h']))
+    expect(container.querySelector('.viz-legend')?.textContent).toContain('3h avg')
+    const option = chartOptions(container)
+    expect(option.series[0].data).toEqual([0, 2, 4, 6, 8, 10])
+    expect(option.series[1].data).toEqual([null, null, 2, 3, 4, 5])
+    const labels = within(container).getByTestId('echarts-axis-labels').textContent ?? ''
+    expect(labels).toContain('0h')
+    expect(labels).toContain('2h')
+    expect(labels).toContain('5h')
   })
 
-  it('can be read with the keyboard: arrows move the readout, Escape clears it', () => {
+  it('formats the exact bucket value and trailing average for ECharts tooltips', () => {
     render(<TimeSeriesChart {...props} />)
-    const svg = screen.getByRole('img')
-    fireEvent.keyDown(svg, { key: 'ArrowRight' })
-    expect(screen.getByRole('status').textContent).toContain('at 0:00')
-    fireEvent.keyDown(svg, { key: 'ArrowRight' }); fireEvent.keyDown(svg, { key: 'ArrowRight' })
-    const tip = screen.getByRole('status').textContent!
-    expect(tip).toContain('at 2:00')
-    expect(tip).toContain('4')          // the bar's value
-    expect(tip).toContain('2.0')        // the 3h average at that point
-    fireEvent.keyDown(svg, { key: 'Escape' })
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('does not stop at either end of the series', () => {
-    render(<TimeSeriesChart {...props} />)
-    const svg = screen.getByRole('img')
-    fireEvent.keyDown(svg, { key: 'ArrowLeft' })
-    expect(screen.getByRole('status').textContent).toContain('at 5:00')   // wraps in from the right when nothing is active
-    for (let i = 0; i < 10; i++) fireEvent.keyDown(svg, { key: 'ArrowRight' })
-    expect(screen.getByRole('status').textContent).toContain('at 5:00')
+    const tooltip = screen.getByTestId('echarts-tooltips').textContent ?? ''
+    expect(tooltip).toContain('at 2:00')
+    expect(tooltip).toContain('4')
+    expect(tooltip).toContain('2.0')
   })
 })
 
 describe('HeatmapChart', () => {
-  it('renders without throwing for a small matrix and exposes its label', () => {
+  it('renders the cell matrix and keeps row selection on chart clicks', () => {
+    const onRowClick = vi.fn()
     const matrix = { rows: ['Asia', 'Europe'], cols: [1, 2, 3], cells: [[1, 0, 2], [0, 4, 1]], max: 4 }
-    expect(() => render(
-      <HeatmapChart matrix={matrix as never} unit="quakes" fmtCol={t => `d${t}`} ariaLabel="Region by day" onRowClick={() => {}} />,
-    )).not.toThrow()
-    expect(screen.getByRole('img', { name: 'Region by day' })).toBeTruthy()
+    render(<HeatmapChart matrix={matrix as never} unit="quakes" fmtCol={t => `d${t}`} ariaLabel="Region by day" onRowClick={onRowClick} />)
+    expect(screen.getByRole('img', { name: /Region by day/ })).toBeTruthy()
+    expect(chartOptions().series[0].data).toHaveLength(6)
+    fireEvent.click(screen.getByTestId('chart-point-0-0'))
+    expect(onRowClick).toHaveBeenCalledWith('Asia')
   })
 })
 

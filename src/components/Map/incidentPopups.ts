@@ -20,8 +20,8 @@ export const SEVERITY_MEANING: Record<OutageSeverity, string> = {
   minor: 'signal under 20 % below normal — a partial or localised drop',
 }
 
-const BOX = "padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:220px;max-width:300px;font-size:11px;color:#14161a;line-height:1.5;"
-const MUTED = 'color:#6b7280'
+const BOX = "padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:220px;max-width:300px;font-size:11px;color:var(--text1);line-height:1.5;"
+const MUTED = 'color:var(--text2)'
 const row = (k: string, v: string) => `<div><span style="${MUTED}">${k}:</span> ${v}</div>`
 const badge = (text: string, color: string) =>
   `<span style="font-size:10px;font-weight:700;letter-spacing:.08em;color:${color};border:1px solid ${color}66;padding:1px 5px;white-space:nowrap">${esc(text)}</span>`
@@ -44,7 +44,7 @@ const countryName = (iso2: string) => { try { return regionNames?.of(iso2) ?? is
 export function outageCountryPopupHtml(c: OutageCountry, now = Date.now()): string {
   const head = c.severity
     ? badge(`${SEVERITY_LABEL[c.severity]} · ${c.countryWide ? 'country-wide' : 'partial'}`.toUpperCase(), OUTAGE_COLORS[c.severity])
-    : badge('CONFIRMED', c.deliberate ? OUTAGE_CONFIRMED_COLORS.deliberate : '#6b7280')
+    : badge('CONFIRMED', c.deliberate ? OUTAGE_CONFIRMED_COLORS.deliberate : 'var(--text2)')
   const measured = c.events.slice(0, 6).map(o => {
     const live = o.signals.filter(s => s.level === 'critical').map(s => OUTAGE_SOURCES[s.source]?.label ?? s.source)
     return `<div style="margin-top:4px">
@@ -54,7 +54,7 @@ export function outageCountryPopupHtml(c: OutageCountry, now = Date.now()): stri
     </div>`
   }).join('')
   const confirmed = c.confirmed.map(r => {
-    const color = RADAR_UNREST_CAUSES.has(r.cause) ? OUTAGE_CONFIRMED_COLORS.deliberate : '#14161a'
+    const color = RADAR_UNREST_CAUSES.has(r.cause) ? OUTAGE_CONFIRMED_COLORS.deliberate : 'var(--text1)'
     return `<div style="margin-top:4px">
       <b style="color:${color}">${esc(radarCauseLabel(r.cause))}</b>
       <span style="${MUTED}">${esc([r.type.toLowerCase(), r.scope].filter(Boolean).join(' · '))} · since ${timeAgo(r.start, now)}</span>
@@ -63,12 +63,12 @@ export function outageCountryPopupHtml(c: OutageCountry, now = Date.now()): stri
     </div>`
   }).join('')
   return `<div style="${BOX}">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)">
       <span style="font-size:13px;font-weight:800">${esc(countryName(c.iso2))}</span>${head}
     </div>
     ${c.events.length ? `<div style="${MUTED};font-size:10px;letter-spacing:.06em">MEASURED · IODA</div>${measured}${c.events.length > 6 ? `<div style="${MUTED};margin-top:3px">+${c.events.length - 6} more in the Connectivity panel</div>` : ''}` : ''}
     ${c.confirmed.length ? `<div style="${MUTED};font-size:10px;letter-spacing:.06em;margin-top:${c.events.length ? 8 : 0}px">CONFIRMED · CLOUDFLARE RADAR</div>${confirmed}` : ''}
-    <div style="margin-top:7px;font-size:10px;color:#9ca3af">${c.severity && !c.countryWide ? 'Shading covers the whole country, but IODA only reports a region or network inside it. ' : ''}${c.severity ? `${SEVERITY_LABEL[c.severity]} = ${SEVERITY_MEANING[c.severity]} (this app's bands on IODA's baseline). ` : ''}${c.confirmed.length ? 'Causes are Cloudflare\'s own attribution.' : ''}</div>
+    <div style="margin-top:7px;font-size:10px;color:var(--text3)">${c.severity && !c.countryWide ? 'Shading covers the whole country, but IODA only reports a region or network inside it. ' : ''}${c.severity ? `${SEVERITY_LABEL[c.severity]} = ${SEVERITY_MEANING[c.severity]} (this app's bands on IODA's baseline). ` : ''}${c.confirmed.length ? 'Causes are Cloudflare\'s own attribution.' : ''}</div>
   </div>`
 }
 
@@ -77,7 +77,7 @@ export function disasterPopupHtml(a: DisasterAlert, now = Date.now()): string {
   const from = Date.parse(a.from + 'Z'), to = Date.parse(a.to + 'Z')
   const countries = a.affectedCountries.length ? a.affectedCountries.join(', ') : a.country
   return `<div style="${BOX}">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)">
       <span style="font-size:13px;font-weight:800">${esc(a.name)}</span>
       ${badge(`${a.alert.toUpperCase()} ALERT`, color)}
     </div>
@@ -88,8 +88,8 @@ export function disasterPopupHtml(a: DisasterAlert, now = Date.now()): string {
     ${Number.isFinite(from) ? row('Period', `${utc(from).slice(0, 10)} → ${Number.isFinite(to) ? utc(to).slice(0, 10) : '?'}${Number.isFinite(to) ? ` <span style="${MUTED}">(updated ${timeAgo(to, now)})</span>` : ''}`) : ''}
     ${row('Status', a.isCurrent ? 'Active' : 'Ended')}
     ${row('GDACS score', `${a.score} <span style="${MUTED}">(used by GDACS to set the alert level)</span>`)}
-    <div style="margin-top:4px;font-size:10px;color:#9ca3af;font-variant-numeric:tabular-nums;">${a.latitude.toFixed(3)}°, ${a.longitude.toFixed(3)}°</div>
-    <div style="margin-top:6px;font-size:10px;color:#9ca3af">Source: GDACS (EU JRC / UN OCHA)${a.source ? `, event data from ${esc(a.source)}` : ''}. Pin = the point GDACS gives for the event: an earthquake's epicentre; for storms, floods and droughts a representative point of the affected area, not its full extent.</div>
-    ${a.reportUrl ? `<a href="${esc(a.reportUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;color:#2563eb">GDACS report →</a>` : ''}
+    <div style="margin-top:4px;font-size:10px;color:var(--text3);font-variant-numeric:tabular-nums;">${a.latitude.toFixed(3)}°, ${a.longitude.toFixed(3)}°</div>
+    <div style="margin-top:6px;font-size:10px;color:var(--text3)">Source: GDACS (EU JRC / UN OCHA)${a.source ? `, event data from ${esc(a.source)}` : ''}. Pin = the point GDACS gives for the event: an earthquake's epicentre; for storms, floods and droughts a representative point of the affected area, not its full extent.</div>
+    ${a.reportUrl ? `<a href="${esc(a.reportUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;color:var(--blue)">GDACS report →</a>` : ''}
   </div>`
 }

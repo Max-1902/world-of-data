@@ -1,20 +1,11 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
+import type { EChartsOption } from 'echarts'
 import type { Matrix } from '../../utils/dataAnalytics'
 import { sequentialColor, SEQUENTIAL } from '../../utils/vizPalette'
-import { useElementWidth } from './useElementWidth'
-import { useHoverLeave } from './hoverLeave'
-import { Tooltip } from './ChartFrame'
-import { textWidth, TICK } from './format'
+import { ChartCanvas, chartBase, chartTooltip, useChartPalette } from './ChartCanvas'
+import { textWidth } from './format'
 
-const ROW_H = 17
-const GAP = 2   // surface gap between cells
-const MAX_LABEL_W = 128
-const TOP = 4
-
-/**
- * Row × time heatmap of counts. Colour is the square root of the cell value so one extreme cell doesn't wash out the
- * rest; empty cells stay plain surface, distinct from the lowest colour step. Row labels are clickable when `onRowClick` is set.
- */
+/** Time-bucket heatmap. Square-root scaling protects the lower values, and row clicks remain selectable. */
 export function HeatmapChart({ matrix, unit, fmtCol, onRowClick, ariaLabel }: {
   matrix: Matrix
   unit: string
@@ -22,55 +13,48 @@ export function HeatmapChart({ matrix, unit, fmtCol, onRowClick, ariaLabel }: {
   onRowClick?: (row: string) => void
   ariaLabel: string
 }) {
-  const [ref, width] = useElementWidth<HTMLDivElement>()
-  const [hover, setHover] = useState<{ r: number; c: number; x: number; y: number } | null>(null)
-  const onLeave = useHoverLeave(ref, () => setHover(null))
-  const place = (r: number, c: number, e: React.PointerEvent) => { const b = ref.current!.getBoundingClientRect(); setHover({ r, c, x: e.clientX - b.left, y: e.clientY - b.top }) }
-  const cols = matrix.cols.length
-  const LABEL_W = Math.min(MAX_LABEL_W, Math.max(56, ...matrix.rows.map(r => textWidth(r, 10))) + 10)
-  const maxChars = Math.floor((LABEL_W - 10) / (10 * 0.56))
-  const gridW = Math.max(40, width - LABEL_W - 4)
-  const cw = gridW / Math.max(1, cols)
-  const height = TOP + matrix.rows.length * ROW_H + 18
-  const hv = hover ? { row: matrix.rows[hover.r], t: matrix.cols[hover.c], v: matrix.cells[hover.r][hover.c] } : null
-  const pointer = onRowClick ? 'pointer' : 'default'
+  const palette = useChartPalette()
+  const labelWidth = Math.min(150, Math.max(58, ...matrix.rows.map(row => textWidth(row, 10))) + 12)
+  const maxChars = Math.floor((labelWidth - 10) / (10 * 0.56))
+  const mid = Math.floor((matrix.cols.length - 1) / 2)
+  const showColumn = (index: number) => index === 0 || index === mid || index === matrix.cols.length - 1
+  const height = 28 + matrix.rows.length * 19
+  const option = useMemo<EChartsOption>(() => ({
+    ...chartBase(palette),
+    grid: { left: labelWidth, right: 12, top: 8, bottom: 24, containLabel: false },
+    xAxis: {
+      type: 'category', data: matrix.cols.map(fmtCol),
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { color: palette.faint, fontSize: 9, interval: 0, formatter: (_: string, index: number) => showColumn(index) ? fmtCol(matrix.cols[index]) : '' },
+    },
+    yAxis: {
+      type: 'category', data: matrix.rows, inverse: true,
+      axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
+      axisLabel: { color: palette.muted, fontSize: 10, width: labelWidth - 14, overflow: 'truncate', formatter: (label: string) => label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label },
+    },
+    tooltip: {
+      ...chartBase(palette).tooltip, trigger: 'item',
+      formatter: (raw: unknown) => {
+        const entry = raw as { data?: { row?: string; column?: number; raw?: number } } | undefined
+        const cell = entry?.data
+        return cell ? chartTooltip(cell.row, [{ value: (cell.raw ?? 0).toLocaleString(), label: `${unit} · ${fmtCol(cell.column ?? matrix.cols[0])}`, color: sequentialColor(Math.sqrt((cell.raw ?? 0) / (matrix.max || 1))) }]) : ''
+      },
+    },
+    series: [{
+      type: 'heatmap', data: matrix.cells.flatMap((row, rowIndex) => row.map((value, colIndex) => ({
+        value: [colIndex, rowIndex, value], row: matrix.rows[rowIndex], column: matrix.cols[colIndex], raw: value,
+        itemStyle: { color: value > 0 ? sequentialColor(Math.sqrt(value / (matrix.max || 1))) : palette.surface2, borderColor: palette.surface, borderWidth: 1, borderRadius: 2 },
+      }))),
+      emphasis: { itemStyle: { borderColor: palette.text, borderWidth: 1.5, shadowBlur: 8, shadowColor: `${palette.accent}40` } },
+      progressive: 0,
+    }],
+  } as EChartsOption), [fmtCol, labelWidth, matrix, maxChars, palette])
 
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel}>
-        {matrix.rows.map((row, r) => {
-          const y = TOP + r * ROW_H
-          return (
-            <g key={row}>
-              <text x={LABEL_W - 8} y={y + ROW_H / 2 + 3} textAnchor="end" fontSize={10} fill="var(--text2)" style={{ cursor: pointer }} onClick={() => onRowClick?.(row)}>
-                {row.length > maxChars ? row.slice(0, maxChars - 1) + '…' : row}
-              </text>
-              {matrix.cells[r].map((v, c) => (
-                <rect key={c} x={LABEL_W + c * cw} y={y} width={Math.max(1, cw - GAP)} height={ROW_H - GAP} rx={2}
-                  fill={v > 0 ? sequentialColor(Math.sqrt(v / (matrix.max || 1))) : 'var(--surface2)'}
-                  stroke={hover && hover.r === r && hover.c === c ? 'var(--text1)' : 'none'} strokeWidth={1.5}
-                  onPointerMove={e => place(r, c, e)} onPointerDown={e => place(r, c, e)}
-                  onPointerLeave={onLeave} onClick={() => onRowClick?.(row)} style={{ cursor: pointer }} />
-              ))}
-            </g>
-          )
-        })}
-        {[0, Math.floor((cols - 1) / 2), cols - 1].filter((c, i, a) => a.indexOf(c) === i).map(c => (
-          <text key={c} x={LABEL_W + c * cw + (c === cols - 1 ? cw : c === 0 ? 0 : cw / 2)} y={height - 4} {...TICK}
-            textAnchor={c === 0 ? 'start' : c === cols - 1 ? 'end' : 'middle'}>{fmtCol(matrix.cols[c])}</text>
-        ))}
-      </svg>
-      <div className="viz-ramp" aria-hidden="true">
-        <span>0</span>
-        <i style={{ background: `linear-gradient(90deg, ${SEQUENTIAL.join(',')})` }} />
-        <span>{matrix.max.toLocaleString()} {unit}</span>
-      </div>
-      {hv && hover && (
-        <Tooltip x={hover.x} y={hover.y} width={width}>
-          <div className="viz-tip-h">{hv.row}</div>
-          <div className="viz-tip-r"><b>{hv.v.toLocaleString()}</b> {unit} · {fmtCol(hv.t)}</div>
-        </Tooltip>
-      )}
-    </div>
-  )
+  return <>
+    <ChartCanvas option={option} height={height} ariaLabel={`${ariaLabel} Click a row to filter by it.`} onClick={event => {
+      const cell = event.data as { row?: string } | undefined
+      if (cell?.row) onRowClick?.(cell.row)
+    }} />
+    <div className="viz-ramp" aria-hidden="true"><span>0</span><i style={{ background: `linear-gradient(90deg, ${SEQUENTIAL.join(',')})` }} /><span>{matrix.max.toLocaleString()} {unit}</span></div>
+  </>
 }

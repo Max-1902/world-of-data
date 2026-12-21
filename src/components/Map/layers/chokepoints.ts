@@ -54,17 +54,17 @@ export function addChokepointLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     if (!e.features?.[0]) return
     const p = e.features[0].properties as Record<string, unknown>
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:250px;max-width:320px;">
-      <div style="font-size:12px;font-weight:800;color:#dc2626;margin-bottom:6px;border-bottom:1px solid #e5e7eb;padding-bottom:5px;">${p.name}</div>
+      <div style="font-size:12px;font-weight:800;color:var(--red);margin-bottom:6px;border-bottom:1px solid var(--border);padding-bottom:5px;">${p.name}</div>
       <div style="display:grid;grid-template-columns:90px 1fr;gap:3px 8px;font-size:11px;">
-        ${p.avgDaily != null ? `<span style="color:#9ca3af;">Daily Transits</span><span style="color:#ea580c;font-weight:700;">${p.avgDaily} vessels <span style="color:#9ca3af;font-weight:400;">(${p.transitYear} avg${p.transitScope ? `, ${p.transitScope}` : ''})</span></span>` : ''}
-        ${p.avgDailyTankers != null ? `<span style="color:#9ca3af;">of which tankers</span><span style="color:#14161a;">${p.avgDailyTankers}/day</span>` : ''}
-        ${p.oilFlowMbd != null ? `<span style="color:#9ca3af;">Oil Flow</span><span style="color:#ea580c;font-weight:700;">${p.oilFlowMbd} M b/d <span style="color:#9ca3af;font-weight:400;">(${p.oilShare}% of seaborne oil, ${p.oilYear})</span></span>` : ''}
-        <span style="color:#9ca3af;">Controlled By</span><span style="color:#14161a;">${p.controlledBy}</span>
+        ${p.avgDaily != null ? `<span style="color:var(--text3);">Daily Transits</span><span style="color:var(--amber);font-weight:700;">${p.avgDaily} vessels <span style="color:var(--text3);font-weight:400;">(${p.transitYear} avg${p.transitScope ? `, ${p.transitScope}` : ''})</span></span>` : ''}
+        ${p.avgDailyTankers != null ? `<span style="color:var(--text3);">of which tankers</span><span style="color:var(--text1);">${p.avgDailyTankers}/day</span>` : ''}
+        ${p.oilFlowMbd != null ? `<span style="color:var(--text3);">Oil Flow</span><span style="color:var(--amber);font-weight:700;">${p.oilFlowMbd} M b/d <span style="color:var(--text3);font-weight:400;">(${p.oilShare}% of seaborne oil, ${p.oilYear})</span></span>` : ''}
+        <span style="color:var(--text3);">Controlled By</span><span style="color:var(--text1);">${p.controlledBy}</span>
       </div>
-      ${p.topIndustries ? `<div style="margin-top:6px;font-size:11px;color:#6b7280;"><b>Top cargo (PortWatch):</b> ${p.topIndustries}</div>` : ''}
-      <div style="margin-top:4px;font-size:11px;color:#dc2626;"><b>Risk factors:</b> ${p.risks}</div>
-      ${p.notes ? `<div style="margin-top:4px;font-size:10px;color:#9ca3af;">${p.notes}</div>` : ''}
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;">SOURCES: ${p.sources}</div>
+      ${p.topIndustries ? `<div style="margin-top:6px;font-size:11px;color:var(--text2);"><b>Top cargo (PortWatch):</b> ${p.topIndustries}</div>` : ''}
+      <div style="margin-top:4px;font-size:11px;color:var(--red);"><b>Risk factors:</b> ${p.risks}</div>
+      ${p.notes ? `<div style="margin-top:4px;font-size:10px;color:var(--text3);">${p.notes}</div>` : ''}
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);">SOURCES: ${p.sources}</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '340px', className: 'cy-popup' })

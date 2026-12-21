@@ -50,14 +50,14 @@ export function addWildfireLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const frp  = Number(props.frp || 0)
     const conf = String(props.confidence || 'nominal')
     const html = `
-      <div style="font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:#14161a;line-height:1.6;min-width:160px">
-        <div style="font-size:12px;font-weight:700;color:#ea580c;letter-spacing:.1em;margin-bottom:4px">✱ ACTIVE FIRE</div>
-        <div><span style="color:#6b7280">FRP:</span> <b style="color:#ea580c">${frp.toFixed(1)} MW</b></div>
-        <div><span style="color:#6b7280">Confidence:</span> <span style="color:${conf==='high'?'#dc2626':conf==='low'?'#d97706':'#ea580c'}">${conf.toUpperCase()}</span></div>
-        <div><span style="color:#6b7280">Satellite:</span> ${String(props.satellite||'')}</div>
-        <div><span style="color:#6b7280">Detected:</span> ${String(props.date||'')} ${String(props.time||'').replace(/(\d{2})(\d{2})/, '$1:$2')} UTC</div>
-        <div><span style="color:#6b7280">Day/Night:</span> ${props.daynight === 'D' ? '☼ Day' : '☾ Night'}</div>
-        <div style="margin-top:4px;font-size:10px;color:#9ca3af;font-variant-numeric:tabular-nums;">${coords[1].toFixed(4)}°, ${coords[0].toFixed(4)}°</div>
+      <div style="font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:var(--text1);line-height:1.6;min-width:160px">
+        <div style="font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.1em;margin-bottom:4px">✱ ACTIVE FIRE</div>
+        <div><span style="color:var(--text2)">FRP:</span> <b style="color:var(--amber)">${frp.toFixed(1)} MW</b></div>
+        <div><span style="color:var(--text2)">Confidence:</span> <span style="color:${conf==='high'?'var(--red)':conf==='low'?'var(--amber)':'var(--amber)'}">${conf.toUpperCase()}</span></div>
+        <div><span style="color:var(--text2)">Satellite:</span> ${String(props.satellite||'')}</div>
+        <div><span style="color:var(--text2)">Detected:</span> ${String(props.date||'')} ${String(props.time||'').replace(/(\d{2})(\d{2})/, '$1:$2')} UTC</div>
+        <div><span style="color:var(--text2)">Day/Night:</span> ${props.daynight === 'D' ? '☼ Day' : '☾ Night'}</div>
+        <div style="margin-top:4px;font-size:10px;color:var(--text3);font-variant-numeric:tabular-nums;">${coords[1].toFixed(4)}°, ${coords[0].toFixed(4)}°</div>
       </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '260px', className: 'cy-popup' })

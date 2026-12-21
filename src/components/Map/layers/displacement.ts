@@ -128,9 +128,9 @@ export function addDisplacementLayers(map: mapboxgl.Map, ctx: LayerCtx, beforeId
     markFeatureClick(map)
   }
   const box = (body: string, year: unknown) => `<div style="padding:8px 10px;font-family:'Inter',-apple-system,sans-serif;max-width:260px;">${body}
-    <div style="margin-top:6px;font-size:9px;color:#9ca3af;line-height:1.4;">Source: UNHCR Refugee Data Finder, ${esc(year)} figures</div></div>`
-  const row = (label: string, value: string, color = '#e5e7eb') =>
-    `<div style="display:flex;justify-content:space-between;gap:10px;font-size:10.5px;"><span style="color:#9ca3af;">${label}</span><b style="color:${color};font-variant-numeric:tabular-nums;">${value}</b></div>`
+    <div style="margin-top:6px;font-size:9px;color:var(--text3);line-height:1.4;">Source: UNHCR Refugee Data Finder, ${esc(year)} figures</div></div>`
+  const row = (label: string, value: string, color = 'var(--text1)') =>
+    `<div style="display:flex;justify-content:space-between;gap:10px;font-size:10.5px;"><span style="color:var(--text3);">${label}</span><b style="color:${color};font-variant-numeric:tabular-nums;">${value}</b></div>`
 
   map.on('click', 'displacement-flows', (e) => {
     const p = e.features?.[0]?.properties as Record<string, string | number> | undefined
@@ -142,12 +142,12 @@ export function addDisplacementLayers(map: mapboxgl.Map, ctx: LayerCtx, beforeId
       Number(p.oip) ? `others in need of protection ${fmt(Number(p.oip))}` : '',
     ].filter(Boolean).join(' · ')
     show(e, box(`
-      <div style="font-size:12px;font-weight:800;color:#f3f4f6;margin-bottom:4px;">${esc(p.fromName)} → ${esc(p.toName)}</div>
+      <div style="font-size:12px;font-weight:800;color:var(--text1);margin-bottom:4px;">${esc(p.fromName)} → ${esc(p.toName)}</div>
       ${row('People from ' + esc(p.fromName) + ' in ' + esc(p.toName), Number(p.count).toLocaleString())}
-      <div style="font-size:9.5px;color:#9ca3af;margin:2px 0 4px;">${esc(parts)}</div>
+      <div style="font-size:9.5px;color:var(--text3);margin:2px 0 4px;">${esc(parts)}</div>
       ${row(esc(p.prevYear) + ' → ' + esc(p.year), `${fmt(Number(p.prev))} → ${fmt(Number(p.count))} (${esc(changeLabel(Number(p.count), Number(p.prev)))})`, TREND_COLORS[trend])}
       <div style="font-size:9.5px;color:${TREND_COLORS[trend]};margin-top:2px;">${esc(TREND_LABELS[trend])}</div>
-      <div style="margin-top:6px;font-size:9px;color:#9ca3af;line-height:1.4;">The line joins the two countries; UNHCR doesn't publish the route people took. A change in this number can be new arrivals, returns, onward moves or re-registration.</div>`, p.year))
+      <div style="margin-top:6px;font-size:9px;color:var(--text3);line-height:1.4;">The line joins the two countries; UNHCR doesn't publish the route people took. A change in this number can be new arrivals, returns, onward moves or re-registration.</div>`, p.year))
   })
 
   const countryPopup = (e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
@@ -156,7 +156,7 @@ export function addDisplacementLayers(map: mapboxgl.Map, ctx: LayerCtx, beforeId
     const trend = String(p.trend) as Trend, hTrend = String(p.hostedTrend) as Trend
     const displaced = Number(p.displaced), hosted = Number(p.hosted)
     show(e, box(`
-      <div style="font-size:12px;font-weight:800;color:#f3f4f6;margin-bottom:4px;">${esc(p.name)}</div>
+      <div style="font-size:12px;font-weight:800;color:var(--text1);margin-bottom:4px;">${esc(p.name)}</div>
       ${displaced ? `
         ${row('Displaced from here', displaced.toLocaleString(), TREND_COLORS[trend])}
         ${row('&nbsp;&nbsp;abroad', Number(p.abroad).toLocaleString())}
@@ -165,7 +165,7 @@ export function addDisplacementLayers(map: mapboxgl.Map, ctx: LayerCtx, beforeId
       ${hosted ? `<div style="height:5px"></div>
         ${row('Hosted from other countries', hosted.toLocaleString(), '#60a5fa')}
         ${row('vs ' + esc(p.prevYear), changeLabel(hosted, Number(p.hostedPrev)), TREND_COLORS[hTrend])}` : ''}
-      <div style="margin-top:5px;font-size:9px;color:#9ca3af;line-height:1.4;">IDP figures are UNHCR's (conflict-related). Palestine refugees under UNRWA's mandate are not included.</div>`, p.year))
+      <div style="margin-top:5px;font-size:9px;color:var(--text3);line-height:1.4;">IDP figures are UNHCR's (conflict-related). Palestine refugees under UNRWA's mandate are not included.</div>`, p.year))
   }
   map.on('click', 'displacement-origins', countryPopup)
   map.on('click', 'displacement-hosts', countryPopup)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Tracks an element's content width so SVG charts can redraw at 1:1 pixels as the dock is resized. */
+/** Tracks a chart host's content width for layouts whose labels need a width-aware layout. */
 export function useElementWidth<T extends HTMLElement>(fallback = 320) {
   const ref = useRef<T>(null)
   const [width, setWidth] = useState(fallback)

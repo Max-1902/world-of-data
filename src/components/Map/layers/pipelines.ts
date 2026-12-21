@@ -82,17 +82,17 @@ export function addPipelineLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const sub = p.substance === 'oil' ? 'oil' : 'gas'
     const color = PIPELINE_COLORS[sub]
     const rows = [
-      p.operator ? `<div><span style="color:#9ca3af;">Operator:</span> ${esc(p.operator)}</div>` : '',
-      p.diameter ? `<div><span style="color:#9ca3af;">Diameter:</span> ${esc(p.diameter)} mm</div>` : '',
-      p.location ? `<div><span style="color:#9ca3af;">Laid:</span> ${esc(p.location)}</div>` : '',
+      p.operator ? `<div><span style="color:var(--text3);">Operator:</span> ${esc(p.operator)}</div>` : '',
+      p.diameter ? `<div><span style="color:var(--text3);">Diameter:</span> ${esc(p.diameter)} mm</div>` : '',
+      p.location ? `<div><span style="color:var(--text3);">Laid:</span> ${esc(p.location)}</div>` : '',
     ].join('')
     const html = `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:220px;max-width:300px;">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #e5e7eb;gap:6px;">
-        <span style="font-size:12px;font-weight:800;color:#14161a;line-height:1.3;">${esc(p.name) || `Unnamed ${PIPELINE_LABELS[sub].toLowerCase()} pipeline`}</span>
-        <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${color};border:1px solid ${color}88;padding:1px 5px;flex-shrink:0;background:#0b1c26;">${PIPELINE_LABELS[sub].toUpperCase()}</span>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border);gap:6px;">
+        <span style="font-size:12px;font-weight:800;color:var(--text1);line-height:1.3;">${esc(p.name) || `Unnamed ${PIPELINE_LABELS[sub].toLowerCase()} pipeline`}</span>
+        <span style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${color};border:1px solid ${color}88;padding:1px 5px;flex-shrink:0;background:var(--surface2);">${PIPELINE_LABELS[sub].toUpperCase()}</span>
       </div>
-      <div style="font-size:11px;color:#6b7280;line-height:1.6;">${rows}</div>
-      <div style="margin-top:5px;font-size:10px;color:#9ca3af;">${PIPELINE_ATTRIBUTION}${p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener noreferrer">${esc(p.osm)}</a>` : ''}</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.6;">${rows}</div>
+      <div style="margin-top:5px;font-size:10px;color:var(--text3);">${PIPELINE_ATTRIBUTION}${p.osm ? ` · <a href="https://www.openstreetmap.org/${esc(p.osm)}" target="_blank" rel="noopener noreferrer">${esc(p.osm)}</a>` : ''}</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '330px', className: 'cy-popup' })

@@ -28,14 +28,14 @@ export function useCrisisMarkers({ mapRef, markersRef }: MapHandle, { crises, ea
     crises.forEach((c) => {
       const color = CRISIS_COLORS[c.type] || '#ff6600'
       const el    = crisisMarkerEl({ type: c.type, severity: c.severity, archived: c.archived, label: `${c.title}, ${c.country}` })
-      const popup = `<div style="padding:9px;font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:#14161a;line-height:1.5;">
-        ${c.archived ? `<span style="display:inline-block;margin-bottom:4px;padding:1px 6px;border-radius:4px;background:#f3f4f6;color:#4b5563;font-size:9px;font-weight:600;letter-spacing:.08em;">ARCHIVE · ABOUT 1 YEAR OLD</span><br>` : ''}
+      const popup = `<div style="padding:9px;font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:var(--text1);line-height:1.5;">
+        ${c.archived ? `<span style="display:inline-block;margin-bottom:4px;padding:1px 6px;border-radius:4px;background:var(--surface2);color:var(--text2);font-size:9px;font-weight:600;letter-spacing:.08em;">ARCHIVE · ABOUT 1 YEAR OLD</span><br>` : ''}
         <b style="color:${color};font-size:13px;">${esc(c.title)}</b><br>
-        <span style="color:#6b7280;font-size:10px;letter-spacing:.1em;">${esc(c.country)} · ${new Date(c.date).toLocaleDateString()}</span>
-        <br><span style="color:#374151;font-size:10px;font-weight:600;">${esc(crisisTypeLabel(c.type))} · ${esc(c.severity)} severity</span>
-        ${c.fatalities ? `<br><span style="color:#dc2626;">⚠ ${c.fatalities} fatalities</span>` : ''}
+        <span style="color:var(--text2);font-size:10px;letter-spacing:.1em;">${esc(c.country)} · ${new Date(c.date).toLocaleDateString()}</span>
+        <br><span style="color:var(--text2);font-size:10px;font-weight:600;">${esc(crisisTypeLabel(c.type))} · ${esc(c.severity)} severity</span>
+        ${c.fatalities ? `<br><span style="color:var(--red);">⚠ ${c.fatalities} fatalities</span>` : ''}
         ${c.description ? `<br><span style="opacity:.85;font-size:10px;">${esc(c.description.slice(0,140))}…</span>` : ''}
-        <br><span style="color:#9ca3af;font-size:10px;">src: ${esc(c.source)}${c.archived ? ' (current events not available on this account)' : ''}</span></div>`
+        <br><span style="color:var(--text3);font-size:10px;">src: ${esc(c.source)}${c.archived ? ' (current events not available on this account)' : ''}</span></div>`
       el.addEventListener('click', () => onCrisisClick(c))
       addMarker(el, c.longitude, c.latitude, popup)
     })
@@ -47,10 +47,10 @@ export function useCrisisMarkers({ mapRef, markersRef }: MapHandle, { crises, ea
       const el    = document.createElement('div')
       el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;border:2px solid ${color};background:transparent;cursor:pointer;box-shadow:0 0 ${size}px ${color}44;`
       keyboardReachable(el, `Magnitude ${mag.toFixed(1)} earthquake, ${eq.place}`)
-      const popup = `<div style="padding:9px;font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:#14161a;">
+      const popup = `<div style="padding:9px;font-family:'Inter',-apple-system,sans-serif;font-size:11px;color:var(--text1);">
         <b style="color:${color};">M${mag.toFixed(1)} Earthquake</b><br>
         ${eq.place}<br>
-        <span style="color:#6b7280;font-size:10px;">${new Date(eq.time).toLocaleString()} · Depth: ${eq.depth}km</span></div>`
+        <span style="color:var(--text2);font-size:10px;">${new Date(eq.time).toLocaleString()} · Depth: ${eq.depth}km</span></div>`
       addMarker(el, eq.longitude, eq.latitude, popup)
     })
   }, [crises, earthquakes, showCrises, onCrisisClick])
