@@ -15,6 +15,8 @@ export default defineConfig({
     unstubGlobals: true,
     unstubEnvs: true,
     testTimeout: 10_000,
+    // each worker is its own Node process: a few at a time keeps a 16 GB machine usable while other work runs
+    maxWorkers: 3,
     coverage: {
       provider: 'v8',
       include: ['src/utils/**', 'src/services/**', 'src/lib/**', 'api/**'],

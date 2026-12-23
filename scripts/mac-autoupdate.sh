@@ -40,7 +40,8 @@ case "$(uname -m)" in arm64) ARCH=--arm64; OUT=mac-arm64 ;; *) ARCH=--x64; OUT=m
 
 # The same checks as CI, run on the exact commit before anything is installed. A failed
 # test run is repeated once with a longer limit: this job runs at background priority, and a slow machine must not look
-# like a broken commit. (Vitest already uses every core, so splitting the suite only makes tests time out.)
+# like a broken commit. vitest.config.ts caps the workers, so
+# this stays light on memory.
 check() {
   log "typecheck and tests"
   npm run -s typecheck || { log "typecheck failed"; return 1; }
