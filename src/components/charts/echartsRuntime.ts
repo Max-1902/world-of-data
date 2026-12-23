@@ -13,6 +13,7 @@ use([
   MarkAreaComponent, MarkLineComponent, TooltipComponent, CanvasRenderer,
 ])
 
+// No useDirtyRect: it is experimental in ECharts and left half-painted labels after scrolling.
 export function createChart(element: HTMLDivElement, width: number, height: number): EChartsType {
-  return init(element, undefined, { renderer: 'canvas', useDirtyRect: true, width, height })
+  return init(element, undefined, { renderer: 'canvas', width, height })
 }

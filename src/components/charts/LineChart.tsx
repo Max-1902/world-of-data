@@ -50,8 +50,9 @@ export function LineChart({ series, areas = [], xKind, fmtY, fmtX, refLines = []
   ariaLabel: string
 }) {
   const palette = useChartPalette()
-  const all = [...series.flatMap(s => s.points), ...areas.flatMap(a => a.points.flatMap(p => [{ t: p.t, v: p.lo }, { t: p.t, v: p.hi }]))]
-  const xs = [...new Set(all.map(p => p.t))].sort((a, b) => a - b)
+  // Memoised so the option below is only rebuilt when the data actually changes, not on every render.
+  const all = useMemo(() => [...series.flatMap(s => s.points), ...areas.flatMap(a => a.points.flatMap(p => [{ t: p.t, v: p.lo }, { t: p.t, v: p.hi }]))], [series, areas])
+  const xs = useMemo(() => [...new Set(all.map(p => p.t))].sort((a, b) => a - b), [all])
   const option = useMemo<EChartsOption>(() => {
     if (!xs.length) return chartBase(palette)
     const fx = fmtX ?? ((t: number) => xKind === 'year' ? String(t) : new Date(t).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }))
@@ -98,7 +99,7 @@ export function LineChart({ series, areas = [], xKind, fmtY, fmtX, refLines = []
           label: { color: palette.muted, fontSize: 10, position: 'insideEndTop' },
           data: [
             ...refLines.map(r => ({ yAxis: r.v, name: r.label, label: { formatter: r.label } })),
-            ...(forecastBoundary === undefined ? [] : [{ xAxis: forecastBoundary, name: `${observedLabel} / ${projectedLabel}`, label: { formatter: `${observedLabel}  ·  ${projectedLabel}`, position: 'insideEndTop' } }]),
+            ...(forecastBoundary === undefined ? [] : [{ xAxis: forecastBoundary, name: `${observedLabel} / ${projectedLabel}`, label: { formatter: `${observedLabel}  ·  ${projectedLabel}`, position: 'end', distance: 6 } }]),
           ],
         }
         if (bands.length) firstVisible.markArea = {

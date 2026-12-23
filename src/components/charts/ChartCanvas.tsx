@@ -63,7 +63,10 @@ export function chartBase(p: ChartPalette): EChartsOption {
       borderWidth: 1,
       padding: [9, 11],
       textStyle: { color: p.text, fontSize: 11, lineHeight: 18, fontFamily: 'Inter, -apple-system, sans-serif' },
-      extraCssText: 'border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.24);backdrop-filter:blur(14px);',
+      // Follow the pointer directly: ECharts' default 0.4s glide makes the box trail behind the cursor.
+      transitionDuration: 0,
+      // No backdrop-filter: the background is opaque anyway, and a blur re-composited on every pointer move is wasted work.
+      extraCssText: 'border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.24);',
       axisPointer: { type: 'line', snap: true, lineStyle: { color: p.faint, width: 1, type: 'dashed' } },
     },
     aria: { enabled: true, label: { description: 'Interactive chart. A full data table is available in the Chart / Table control.' }, decal: { show: true } },
@@ -79,6 +82,17 @@ export function chartTooltip(title: unknown, rows: Array<{ label?: unknown; valu
   const heading = `<div style="font-size:11px;color:var(--text2);margin-bottom:4px">${escapeChartText(title)}</div>`
   const body = rows.map(row => `<div style="display:flex;align-items:baseline;gap:8px;line-height:1.55">${row.color ? `<i style="width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:${row.color}"></i>` : ''}<b style="font-variant-numeric:tabular-nums;color:var(--text1)">${escapeChartText(row.value)}</b>${row.label ? `<span style="color:var(--text2)">${escapeChartText(row.label)}</span>` : ''}</div>${row.detail ? `<div style="font-size:10px;color:var(--text3);margin-left:15px">${escapeChartText(row.detail)}</div>` : ''}`).join('')
   return heading + body
+}
+
+/**
+ * A value-level fingerprint of an option. Parents often rebuild an identical option on every render
+ * (inline arrays, polling hooks); comparing fingerprints lets the canvas skip the full rebuild, which
+ * would otherwise replay the draw-in animation and make the chart flicker while nothing changed.
+ * Functions are compared by source, so a formatter whose code is the same but whose closure changed
+ * is still refreshed by the cheap merge path below.
+ */
+export function optionSignature(option: EChartsOption): string {
+  return JSON.stringify(option, (_key, value: unknown) => typeof value === 'function' ? `fn:${String(value)}` : value)
 }
 
 export interface ChartClickEvent {
@@ -103,6 +117,7 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
   const instance = useRef<EChartsType | null>(null)
   const onClickRef = useRef(onClick)
   const optionRef = useRef(option)
+  const signatureRef = useRef<string | null>(null)
   onClickRef.current = onClick
   optionRef.current = option
 
@@ -121,6 +136,7 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
       chart = createChart(element, element.clientWidth || 320, element.clientHeight || Number.parseFloat(element.style.height) || 180)
       instance.current = chart
       chart.setOption({ ...optionRef.current, animation: !reducedMotion }, { notMerge: true, lazyUpdate: true })
+      signatureRef.current = optionSignature(optionRef.current)
       const Resize = ownerWindow.ResizeObserver ?? (typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver)
       resize = Resize ? new Resize(() => chart?.resize()) : null
       resize?.observe(element)
@@ -136,7 +152,10 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
       if (handleWindowResize && ownerWindow) ownerWindow.removeEventListener('resize', handleWindowResize)
       chart?.off('click', handleClick)
       chart?.dispose()
-      if (instance.current === chart) instance.current = null
+      if (instance.current === chart) {
+        instance.current = null
+        signatureRef.current = null
+      }
     }
     // The container instance has a separate option effect below so listeners stay stable across data changes.
   }, [element])
@@ -146,6 +165,13 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
     if (!chart) return
     const ownerWindow = element?.ownerDocument.defaultView ?? window
     const reducedMotion = ownerWindow.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const signature = optionSignature(option)
+    if (signature === signatureRef.current) {
+      // Same values: merge in place so fresh formatter closures apply, without tearing the chart down.
+      chart.setOption({ ...option, animation: false }, { lazyUpdate: true, silent: true })
+      return
+    }
+    signatureRef.current = signature
     chart.setOption({ ...option, animation: !reducedMotion }, { notMerge: true, lazyUpdate: true })
   }, [option, element])
 
