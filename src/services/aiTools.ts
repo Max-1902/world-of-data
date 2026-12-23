@@ -35,9 +35,10 @@ import { getResourceProfile, fetchResourceRents } from './resources'
 import { CHOKEPOINTS, EIA_CHOKEPOINTS_SOURCE, oilSharePct } from './chokepoints'
 import { ISO3_TO_ISO2, ISO2_TO_ISO3 } from './economies'
 import { WEO_FOR_WB, fetchWeo, weoPoints } from './imfWeo'
+import { EXPOSURE_PROFILES } from './tradePartners'
 import { gdpByIso2, partnerNames, summarizeExposure, traceExposure, type Macro, type Shock } from '../utils/exposure'
 import { loadSensitivities } from './exportSensitivity'
-import { NOWCAST_ECONOMIES, fetchNowcastData } from './eurostatNowcast'
+import { NOWCAST_ECONOMIES, fetchNowcastData, nowcastEconomy } from './eurostatNowcast'
 import { nowcast as runNowcast } from '../utils/nowcast'
 import { PORTS } from './ports'
 import { TOP_HOSTING, TOP_ORIGINS } from './unhcr'
@@ -262,15 +263,15 @@ const TOOLS: ToolDef[] = [
   {
     name: 'airspace',
     usage: '[DATA:airspace]',
-    describe: 'Low-traffic heuristic over hand-drawn FIR boxes (not NOTAMs, not closures).',
+    describe: 'Unusually low air traffic over rough FIR boxes against baselines measured by hour (not NOTAMs, not closures).',
     async run(_args, ctx) {
       if (ctx.flightsLayer === false || !ctx.flights.length) throw new ToolError('air traffic is not measured, so the airspace heuristic cannot run')
       const { statuses, feedOk } = analyzeAirspace(ctx.flights, ctx.now)
       if (!feedOk) throw new ToolError('too few located aircraft for the heuristic to be meaningful')
       const flagged = statuses.filter(s => s.status === 'low' || s.status === 'very_low')
       return {
-        title: 'Airspace low-traffic heuristic', source: 'OpenSky counts vs hand-set references per FIR box; a heuristic, not NOTAMs',
-        text: `${statuses.length} FIR boxes assessed. Flagged: ${flagged.length ? flagged.map(s => `${s.region} (${s.icao}) — ${FIR_STATUS_LABEL[s.status]}: ${s.reason}`).join('; ') : 'none'}.`,
+        title: 'Airspace low-traffic heuristic', source: 'OpenSky counts vs the measured median per FIR box and UTC hour; not NOTAMs',
+        text: `${statuses.filter(s => s.status !== 'not_assessed').length} of ${statuses.length} FIR boxes assessed (the rest have too few recorded days at this hour, or too little traffic). Flagged: ${flagged.length ? flagged.map(s => `${s.region} (${s.icao}) — ${FIR_STATUS_LABEL[s.status]}: ${s.reason}`).join('; ') : 'none'}.`,
       }
     },
   },
@@ -643,14 +644,14 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'nowcast',
-    usage: '[DATA:nowcast|Country] (EU member states)',
-    describe: "This quarter's real GDP growth for an EU economy before Eurostat publishes it, from the industrial production months already out: a bridge model or \"same as last quarter\", whichever passed a backtest rule fixed in advance, with an 80% range from its own past errors.",
+    usage: '[DATA:nowcast|Country] (EU members, US, UK, Japan, Canada, Brazil, Mexico, India, South Korea, Türkiye, Norway, Israel, Chile, Colombia)',
+    describe: "This quarter's real GDP growth before it is published, from the industrial production months already out: a bridge model or \"same as last quarter\", whichever passed a backtest rule fixed in advance, with an 80% range from its own past errors.",
     async run(args) {
       const q = (args[0] ?? '').trim()
       if (!q) throw new ToolError('a country name is required')
       const e = NOWCAST_ECONOMIES.find(x => x.name.toLowerCase() === q.toLowerCase() || x.geo === q.toUpperCase())
-        ?? (() => { const c = needCountry(q); return NOWCAST_ECONOMIES.find(x => x.name === c.name || x.geo === c.iso2) })()
-      if (!e) throw new ToolError(`no nowcast for "${q}": EU member states only`)
+        ?? nowcastEconomy(needCountry(q).iso2)
+      if (!e) throw new ToolError(`no nowcast for "${q}": only EU members and 13 other economies with OECD production data are covered`)
       const d = await fetchNowcastData(e.geo)
       const n = runNowcast(d.gdp, d.ip)
       if (!n) throw new ToolError(`no industrial production month is out yet for ${e.name}'s next quarter`)
@@ -658,7 +659,7 @@ const TOOLS: ToolDef[] = [
       const bt = n.backtest
       const score = (p: typeof bt.early, label: string) => p ? `${label}: model ${n2(p.rmseModel)} vs baseline ${n2(p.rmseNaive)} pp RMSE (${p.n} quarters)` : `${label}: not scored`
       return {
-        title: `GDP nowcast — ${e.name} ${n.quarter}`, source: 'Eurostat quarterly GDP and monthly industrial production; bridge model computed here, rule fixed in advance',
+        title: `GDP nowcast — ${e.name} ${n.quarter}`, source: `${e.source} quarterly GDP and monthly industrial production; bridge model computed here, rule fixed in advance`,
         text: [
           `${e.name} ${n.quarter} real GDP growth (q/q), nowcast from ${n.known} of 3 months of industrial production: ${s(n.value)}${n.range !== null ? ` (80% range ${s(n.value - n.range)} to ${s(n.value + n.range)})` : ''}. Statistical estimate, not a published figure.`,
           n.headline === 'model' ? 'Headline: bridge model, which beat "same as last quarter" in both backtest periods.' : `Headline: "same as last quarter" (${n.naive.from}: ${s(n.naive.value)}); the bridge model${n.model ? ` (${s(n.model.value)})` : ''} did NOT pass the backtest rule for this economy.`,
@@ -684,9 +685,9 @@ const TOOLS: ToolDef[] = [
         if (!c) throw new ToolError(`no oil chokepoint matches "${target}"; known: ${oil.map(x => x.name).join(', ')}`)
         shock = { kind, chokepoint: c, pricePct: size }
       } else {
-        const names = partnerNames(TRADE_PROFILES)
+        const names = partnerNames(EXPOSURE_PROFILES)
         const partner = names.find(n => n.toLowerCase() === target.toLowerCase()) ?? getTradeProfile(target)?.name
-        if (!partner || !names.includes(partner)) throw new ToolError(`"${target}" is not a partner in the Comtrade top-6 lists`)
+        if (!partner || !names.includes(partner)) throw new ToolError(`"${target}" is not a partner in the Comtrade lists`)
         shock = { kind, partner, sizePct: size }
       }
       const gdp = gdpByIso2(await fetchIndicatorAll('NY.GDP.MKTP.CD'), ISO3_TO_ISO2)
@@ -695,7 +696,7 @@ const TOOLS: ToolDef[] = [
       if (shock.kind === 'demand' && size && size > 0) {
         try { macro = { sensitivity: await loadSensitivities(), totalExports: gdpByIso2(await fetchIndicatorAll('NE.EXP.GNFS.CD'), ISO3_TO_ISO2) } } catch { macro = undefined }
       }
-      const res = traceExposure(shock, TRADE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE, macro)
+      const res = traceExposure(shock, EXPOSURE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE, macro)
       const top = res.rows.slice(0, 12)
       return {
         title: res.title, source: 'UN Comtrade (reporter data) and World Bank GDP; chokepoint oil flow from EIA; computed in the browser',

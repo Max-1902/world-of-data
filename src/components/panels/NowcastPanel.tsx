@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { NOWCAST_ECONOMIES, fetchNowcastData, type NowcastData } from '../../services/eurostatNowcast'
+import { NOWCAST_ECONOMIES, fetchNowcastData, type NowcastData, type NowcastSource } from '../../services/eurostatNowcast'
 import { BACKTEST_FROM, MIN_SCORED, SPLIT, backtestNowcast, monthsOf, nextQuarter, nowcast, scoreLastQuarter, type Backtest, type Quarter, type Scorecard } from '../../utils/nowcast'
 import { ChartFrame } from '../charts/ChartFrame'
 import { LineChart } from '../charts/LineChart'
@@ -37,14 +37,14 @@ function ipDue(m: string): string {
 }
 
 /** Between a GDP release and the next quarter's first IP month: what the nowcast said for the quarter just published. */
-function GapView({ lastQ, sc, updated }: { lastQ: Quarter; sc: Scorecard | null; updated: string | null }) {
+function GapView({ lastQ, sc, updated, source }: { lastQ: Quarter; sc: Scorecard | null; updated: string | null; source: NowcastSource }) {
   const next = nextQuarter(lastQ), first = monthsOf(next)[0]
   const months = sc ? monthsOf(sc.quarter).slice(0, sc.said.known).map(monthName) : []
   const miss = sc ? sc.actual - sc.said.value : 0
   return <>
     <StatusLabel status="empty">
       {lastQ} GDP is published, and no industrial production month for {next} is out yet, so there is no {next} nowcast.
-      {' '}{monthName(first).split(' ')[0]}'s figure, the first one, usually comes about six weeks after the month ends (around {ipDue(first)}).
+      {source === 'Eurostat' && <>{' '}{monthName(first).split(' ')[0]}'s figure, the first one, usually comes about six weeks after the month ends (around {ipDue(first)}).</>}
     </StatusLabel>
     {sc && <>
       <div className="viz-kpis">
@@ -52,16 +52,16 @@ function GapView({ lastQ, sc, updated }: { lastQ: Quarter; sc: Scorecard | null;
           range={sc.said.range !== null ? `80% range ${pct(sc.said.value - sc.said.range)} to ${pct(sc.said.value + sc.said.range)}%` : 'range: too few past errors'}
           asOf={`${sc.said.known} of 3 months of industrial production (${months.join(', ')})`}
           detail={sc.said.headline === 'model' ? 'Bridge model on industrial production' : '"Same as last quarter": the model did not pass the backtest rule here'} />
-        <Metric label={`${sc.quarter} published`} value={pct(sc.actual)} unit="% q/q" evidence="observed" asOf={updated ? `Eurostat, updated ${updated.slice(0, 10)}` : 'Eurostat'} />
+        <Metric label={`${sc.quarter} published`} value={pct(sc.actual)} unit="% q/q" evidence="observed" asOf={updated ? `${source}, updated ${updated.slice(0, 10)}` : source} />
       </div>
       <p className="viz-verdict">
-        With the {months.join(' and ')} figures, the nowcast for {sc.quarter} was <b>{pct(sc.said.value)}%</b>; Eurostat has published <b>{pct(sc.actual)}%</b>,
+        With the {months.join(' and ')} figures, the nowcast for {sc.quarter} was <b>{pct(sc.said.value)}%</b>; the published figure is <b>{pct(sc.actual)}%</b>,
         {' '}{Math.abs(miss) < 0.05 ? 'the same to one decimal' : <>{Math.abs(miss).toFixed(1)} points {miss > 0 ? 'higher' : 'lower'}</>}
         {sc.inRange === null ? '.' : sc.inRange ? ', inside its 80% range.' : ', outside its 80% range (about 1 quarter in 5 should be).'}
         {' '}One quarter says little about the method; the backtest is the real test.
       </p>
-      <Method caveats={<>Re-run on today's figures with the data cut back to just before the {sc.quarter} release, so it can differ slightly from what the panel showed live: Eurostat revises both series. The first GDP estimate is itself revised later.</>}>
-        The same rule as the live nowcast, given earlier GDP quarters and the first {sc.said.known} months of {sc.quarter} industrial production, which is what is normally out when the GDP flash estimate lands.
+      <Method caveats={<>Re-run on today's figures with the data cut back to just before the {sc.quarter} release, so it can differ slightly from what the panel showed live: both series are revised. The first GDP estimate is itself revised later.</>}>
+        The same rule as the live nowcast, given earlier GDP quarters and the first {sc.said.known} months of {sc.quarter} industrial production, which is what is normally out when the EU's GDP flash estimate lands; other statistics offices publish on their own calendars.
       </Method>
     </>}
   </>
@@ -85,13 +85,15 @@ function BacktestTable({ rows }: { rows: Backtest[] }) {
 }
 
 /**
- * GDP nowcast: this quarter's real GDP growth for an EU economy before Eurostat publishes it, from the industrial
- * production months already out. Model, baseline, backtest and headline rule are fixed in utils/nowcast.ts.
+ * GDP nowcast: this quarter's real GDP growth for 40 economies before it is published, from the industrial production
+ * months already out (EU members from Eurostat, 13 others from the OECD). Model, baseline, backtest and headline rule are fixed in utils/nowcast.ts.
  */
 export default function NowcastPanel() {
   const [geo, setGeo] = useState(() => { const g = storedFocus('nowcast'); return g && NOWCAST_ECONOMIES.some(e => e.geo === g) ? g : 'DE' })
   useEffect(() => onFocusCountry('nowcast', g => { if (NOWCAST_ECONOMIES.some(e => e.geo === g)) setGeo(g) }), [])
-  const name = NOWCAST_ECONOMIES.find(e => e.geo === geo)?.name ?? geo
+  const economy = NOWCAST_ECONOMIES.find(e => e.geo === geo)
+  const name = economy?.name ?? geo
+  const source = economy?.source ?? 'Eurostat'
   const d = useNowcastData(geo)
   const nc = useMemo(() => (d.data ? nowcast(d.data.gdp, d.data.ip) : null), [d.data])
   const sc = useMemo(() => (d.data && !nc ? scoreLastQuarter(d.data.gdp, d.data.ip) : null), [d.data, nc])
@@ -112,11 +114,11 @@ export default function NowcastPanel() {
         </select>
       </label>
 
-      {d.status === 'loading' && <StatusLabel status="loading">Eurostat GDP and industrial production for {name}…</StatusLabel>}
-      {d.status === 'error' && <StatusLabel status="error">Eurostat could not be reached ({d.error}). <button className="cy-btn" onClick={d.retry}><RefreshCw size={11} /> Retry</button></StatusLabel>}
+      {d.status === 'loading' && <StatusLabel status="loading">{source} GDP and industrial production for {name}…</StatusLabel>}
+      {d.status === 'error' && <StatusLabel status="error">{source} data could not be loaded ({d.error}). <button className="cy-btn" onClick={d.retry}><RefreshCw size={11} /> Retry</button></StatusLabel>}
       {d.status === 'ready' && !nc && (lastQ
-        ? <GapView lastQ={lastQ[0]} sc={sc} updated={d.data!.updated.gdp} />
-        : <StatusLabel status="empty">Eurostat returned no GDP figures for {name}, so there is nothing to nowcast.</StatusLabel>)}
+        ? <GapView lastQ={lastQ[0]} sc={sc} updated={d.data!.updated.gdp} source={source} />
+        : <StatusLabel status="empty">{source} returned no GDP figures for {name}, so there is nothing to nowcast.</StatusLabel>)}
 
       {nc && d.data && (
         <ChartFrame
@@ -135,7 +137,7 @@ export default function NowcastPanel() {
                 range={nc.range !== null ? `80% range ${pct(nc.value - nc.range)} to ${pct(nc.value + nc.range)}%` : 'range: too few past errors'}
                 asOf={`${nc.known} of 3 months of industrial production (${months.join(', ')})`}
                 detail={nc.headline === 'model' ? 'Bridge model on industrial production' : `"Same as last quarter": the model did not pass the backtest rule here`} />
-              <Metric label={`${nc.naive.from} published`} value={pct(nc.naive.value)} unit="% q/q" evidence="observed" asOf={d.data.updated.gdp ? `Eurostat, updated ${d.data.updated.gdp.slice(0, 10)}` : 'Eurostat'} />
+              <Metric label={`${nc.naive.from} published`} value={pct(nc.naive.value)} unit="% q/q" evidence="observed" asOf={d.data.updated.gdp ? `${source}, updated ${d.data.updated.gdp.slice(0, 10)}` : source} />
             </div>
             <p className="viz-verdict">
               {nc.headline === 'model'
@@ -145,7 +147,7 @@ export default function NowcastPanel() {
             </p>
             <BacktestTable rows={allK} />
             <p className="viz-foot">Root-mean-square error, model vs "same as last quarter", in percentage points (number of quarters). The model qualifies only if it wins in both periods with at least {MIN_SCORED} quarters each; 2020–21 is shown but never counted.</p>
-            <Method caveats={<>Scored on today's revised figures, not on the data as first published, so the backtest flatters both methods. Industrial production covers mining, manufacturing and energy only; services-led quarters can move differently, and a quarter with 1–2 months fills the missing months with the last one. Rule and model were committed before any real data was scored (commit 5802e09).</>}>
+            <Method caveats={<>Scored on today's revised figures, not on the data as first published, so the backtest flatters both methods. Industrial production covers mining, manufacturing and energy only; services-led quarters can move differently, and a quarter with 1–2 months fills the missing months with the last one. Rule and model were committed before any real data was scored (commit 5802e09){source === 'OECD' ? '; the 13 non-EU economies were added later under the same rule, unchanged (docs/nowcast-extension-protocol.md)' : ''}.</>}>
               Bridge equation: GDP growth = a + b × industrial production growth (quarter mean on previous quarter), ordinary least squares, refit before every quarter on all earlier quarters. Baseline: last published growth. Backtest: every quarter from {BACKTEST_FROM} nowcast from earlier data only, with 1, 2 and 3 months of production known.
             </Method>
           </>}>

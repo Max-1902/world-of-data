@@ -41,6 +41,7 @@ export const SOURCE_RULES: SourceRule[] = [
   { id: 'owid',      label: 'Our World in Data',         match: has('ourworldindata.org') },
   { id: 'ecb',       label: 'ECB Data Portal',           match: has('data-api.ecb.europa.eu') },
   { id: 'eurostat',  label: 'Eurostat',                  match: has('ec.europa.eu/eurostat') },
+  { id: 'oecd',      label: 'OECD Data Explorer',        match: has('sdmx.oecd.org') },
   { id: 'bis',       label: 'BIS policy rates',          match: has('stats.bis.org') },
   { id: 'wri',       label: 'Power plants (WRI Global Power Plant Database)', match: has('raw.githubusercontent.com/wri/global-power-plant-database') },
   { id: 'osm',       label: 'OpenStreetMap (Overpass)',  match: has('overpass-api.de', 'overpass.openstreetmap.fr', 'overpass.kumi.systems', 'overpass.private.coffee', 'maps.mail.ru/osm/tools/overpass') },

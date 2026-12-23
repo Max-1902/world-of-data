@@ -87,7 +87,7 @@ const PANELS: PanelDef[] = [
     render: () => <MarketsPanel />,
   },
   {
-    id: 'economy', title: 'Economy', group: 'markets', section: 'macro', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-10-08' }],
+    id: 'economy', title: 'Economy', group: 'markets', section: 'macro', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }],
     dotColor: 'blue', desc: 'Global trade profiles & World Bank data',
     render: (p) => <GlobalEconomyPanel onCountryClick={p.onCountryClick} panelState={p.panelState} onToggleLayer={p.onToggleLayer} />,
   },
@@ -103,7 +103,7 @@ const PANELS: PanelDef[] = [
     render: () => <DriversPanel />,
   },
   {
-    id: 'exposure', title: 'Shock Exposure', group: 'markets', section: 'exposure', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-10-08' }, { name: 'EIA World Oil Transit Chokepoints', asOf: '2024 flows' }],
+    id: 'exposure', title: 'Shock Exposure', group: 'markets', section: 'exposure', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }, { name: 'EIA World Oil Transit Chokepoints', asOf: '2024 flows' }],
     dotColor: 'orange', desc: 'Pick a shock (a buyer, a supplier, an oil chokepoint) and trace which economies it reaches, step by step',
     render: (p) => <ExposurePanel panelState={p.panelState} onToggleLayer={p.onToggleLayer} />,
   },
@@ -114,12 +114,12 @@ const PANELS: PanelDef[] = [
     render: () => <DisasterMarketsPanel />,
   },
   {
-    id: 'tradePartnersByCountry', title: 'Trade Partners', group: 'markets', section: 'trade', map: ['tradeStats'], sources: [{ name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-10-08' }],
+    id: 'tradePartnersByCountry', title: 'Trade Partners', group: 'markets', section: 'trade', map: ['tradeStats'], sources: [{ name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }],
     dotColor: 'grn', desc: 'Top export/import partner countries — click to fly to',
     render: (p) => <TradePartnersByCountryPanel onGeoSearch={p.onCountryClick} onCountryClick={p.onCountryClick} />,
   },
   {
-    id: 'tradeProductsByCountry', title: 'Trade Products', group: 'markets', section: 'trade', map: ['tradeStats'], sources: [{ name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-10-08' }],
+    id: 'tradeProductsByCountry', title: 'Trade Products', group: 'markets', section: 'trade', map: ['tradeStats'], sources: [{ name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }],
     dotColor: 'blue', desc: 'Top exported/imported product categories by country',
     render: (p) => <TradeProductsByCountryPanel onCountryClick={p.onCountryClick} />,
   },
@@ -140,8 +140,8 @@ const PANELS: PanelDef[] = [
     render: () => <PredictionsPanel />,
   },
   {
-    id: 'nowcast', title: 'GDP Nowcast', group: 'analysis', section: 'forecasts', map: 'none', sources: ['eurostat'], minHeight: 760,
-    dotColor: 'blue', desc: 'This quarter’s GDP growth for any EU economy before it is published, from industrial production — backtested against “same as last quarter” under a rule fixed in advance (Eurostat)',
+    id: 'nowcast', title: 'GDP Nowcast', group: 'analysis', section: 'forecasts', map: 'none', sources: ['eurostat', 'oecd'], minHeight: 760,
+    dotColor: 'blue', desc: 'This quarter’s GDP growth for 40 economies before it is published, from industrial production — backtested against “same as last quarter” under a rule fixed in advance (Eurostat, OECD)',
     render: () => <NowcastPanel />,
   },
   {
@@ -179,8 +179,8 @@ const PANELS: PanelDef[] = [
   },
   // ── SECURITY & DEFENSE ────────────────────────────────────────────────────────
   {
-    id: 'airspace', title: 'Airspace', group: 'security', section: 'live', map: ['airspace'], sources: ['opensky', { name: 'Hand-set FIR boxes and traffic baselines (design parameters, not measurements)' }],
-    dotColor: 'red', desc: 'FIR status & NOTAM alerts',
+    id: 'airspace', title: 'Airspace', group: 'security', section: 'live', map: ['airspace'], sources: ['opensky', { name: 'Rough FIR boxes (hand-drawn); hourly traffic baselines measured from OpenSky by scripts/record.ts' }],
+    dotColor: 'red', desc: 'Unusually low air traffic by region, against measured hourly baselines (not NOTAMs)',
     render: (p) => <AirspacePanel flights={p.flights} />,
   },
   {
@@ -304,7 +304,7 @@ export const GROUP_SECTIONS: Record<PanelGroup, PanelSection[]> = {
     { id: 'profile', title: 'One country in depth', desc: 'A single country\'s full World Bank record by category, ECB/Eurostat data for Europe, and an analysis of its own history.' },
   ],
   security: [
-    { id: 'live', title: 'Live alerts', desc: 'Low air traffic against hand-set references, updated continuously. Not NOTAMs.' },
+    { id: 'live', title: 'Live alerts', desc: 'Unusually low air traffic against measured hourly baselines, updated continuously. Not NOTAMs.' },
     { id: 'pressure', title: 'Sanctions & illicit trade', desc: 'Economic pressure and criminal flows: sanctions registries and narcotics trafficking.' },
     { id: 'military', title: 'Military posture', desc: 'How large each armed force is, and where its installations are.' },
     { id: 'nuclear', title: 'Nuclear', desc: 'Reactors and weapons storage sites, worldwide and by country.' },

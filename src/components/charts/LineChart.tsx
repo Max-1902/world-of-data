@@ -70,7 +70,8 @@ export function LineChart({ series, areas = [], xKind, fmtY, fmtX, refLines = []
     for (const area of areas) {
       const byTime = new Map(area.points.map(point => [point.t, point]))
       const stack = `interval-${area.key}`
-      const common = { type: 'line', stack, symbol: 'none', connectNulls: false, emphasis: { disabled: true }, z: 1 }
+      // 'all': the default stacks only values of the same sign, which drew a range with a negative lower end from zero up
+      const common = { type: 'line', stack, stackStrategy: 'all', symbol: 'none', connectNulls: false, emphasis: { disabled: true }, z: 1 }
       lineOptions.push({ ...common, name: `interval-low-${area.key}`, data: xs.map(t => [t, byTime.get(t)?.lo ?? null]), lineStyle: { opacity: 0 }, itemStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, tooltip: { show: false } })
       lineOptions.push({ ...common, name: `interval-range-${area.key}`, data: xs.map(t => { const point = byTime.get(t); return [t, point ? point.hi - point.lo : null] }), lineStyle: { opacity: 0 }, itemStyle: { opacity: 0 }, areaStyle: { color: resolveChartColor(area.color, palette), opacity: area.opacity ?? 0.12 }, tooltip: { show: false } })
     }

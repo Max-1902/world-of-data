@@ -2,8 +2,9 @@ import { Suspense, lazy, useEffect, useMemo, useState, useSyncExternalStore, typ
 import { ArrowRight } from 'lucide-react'
 import { WEO_FOR_WB, fetchWeo, vintageYear, weoPoints, type WeoPayload } from '../../services/imfWeo'
 import { ISO2_TO_ISO3, ISO3_TO_ISO2 } from '../../services/economies'
-import { NOWCAST_ECONOMIES, fetchNowcastData } from '../../services/eurostatNowcast'
+import { fetchNowcastData, nowcastEconomy } from '../../services/eurostatNowcast'
 import { TRADE_PROFILES } from '../../services/tradeStats'
+import { EXPOSURE_PROFILES } from '../../services/tradePartners'
 import { CHOKEPOINTS, EIA_CHOKEPOINTS_SOURCE } from '../../services/chokepoints'
 import { countryAnalytics, sliceOf } from '../../services/countryAnalytics'
 import { nowcast, type Nowcast } from '../../utils/nowcast'
@@ -20,19 +21,17 @@ const SERIES: { wb: string; label: string; change: boolean }[] = [
   { wb: 'FP.CPI.TOTL.ZG', label: 'Inflation', change: true },
   { wb: 'SL.UEM.TOTL.ZS', label: 'Unemployment', change: false },
 ]
-/** Eurostat writes Greece as EL; every other member uses its ISO code. */
-const eurostatGeo = (iso2: string) => (iso2 === 'GR' ? 'EL' : iso2)
 
 function GoButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return <button className="cp-go" onClick={onClick}>{children} <ArrowRight size={12} /></button>
 }
 
-/** IMF projections for this country, the GDP nowcast where Eurostat covers it, and the way into the full panels. */
+/** IMF projections for this country, the GDP nowcast where it is covered, and the way into the full panels. */
 export function ForecastsTab({ country, iso2, onOpenPanel }: { country: string; iso2: string | null; onOpenPanel: (id: string) => void }) {
   const [weo, setWeo] = useState<Record<string, WeoPayload | null> | null>(null)
   const [nc, setNc] = useState<{ status: 'none' | 'loading' | 'ready' | 'error'; value?: Nowcast | null }>({ status: 'none' })
-  const geo = iso2 ? eurostatGeo(iso2) : null
-  const inEu = !!geo && NOWCAST_ECONOMIES.some(e => e.geo === geo)
+  const economy = iso2 ? nowcastEconomy(iso2) : null
+  const geo = economy?.geo ?? null
 
   useEffect(() => {
     let live = true
@@ -41,12 +40,12 @@ export function ForecastsTab({ country, iso2, onOpenPanel }: { country: string; 
     return () => { live = false }
   }, [country])
   useEffect(() => {
-    if (!inEu || !geo) { setNc({ status: 'none' }); return }
+    if (!geo) { setNc({ status: 'none' }); return }
     let live = true
     setNc({ status: 'loading' })
     fetchNowcastData(geo).then(d => { if (live) setNc({ status: 'ready', value: nowcast(d.gdp, d.ip) }) }, () => { if (live) setNc({ status: 'error' }) })
     return () => { live = false }
-  }, [geo, inEu])
+  }, [geo])
 
   const iso3 = iso2 ? ISO2_TO_ISO3.get(iso2) : undefined
   return (
@@ -70,11 +69,11 @@ export function ForecastsTab({ country, iso2, onOpenPanel }: { country: string; 
         </div>
       )}
 
-      {inEu && (
+      {geo && (
         <>
           <SectionLabel>This quarter, before it is published · GDP nowcast</SectionLabel>
-          {nc.status === 'loading' && <StatusLabel status="loading">Eurostat GDP and industrial production…</StatusLabel>}
-          {nc.status === 'error' && <StatusLabel status="error">Eurostat could not be reached, so there is no nowcast right now.</StatusLabel>}
+          {nc.status === 'loading' && <StatusLabel status="loading">{economy!.source} GDP and industrial production…</StatusLabel>}
+          {nc.status === 'error' && <StatusLabel status="error">{economy!.source} data could not be loaded, so there is no nowcast right now.</StatusLabel>}
           {nc.status === 'ready' && !nc.value && <StatusLabel status="empty">No industrial production month is out yet for the next quarter.</StatusLabel>}
           {nc.status === 'ready' && nc.value && (
             <div className="viz-kpis">
@@ -113,9 +112,9 @@ export function TradeTab({ country, iso2, onOpenPanel }: { country: string; iso2
     const supplier = profile.topImportPartners[0]?.country
     const row = (r: ReturnType<typeof traceExposure>) => r.rows.find(x => x.iso2 === profile.iso2) ?? null
     return {
-      oil: hormuz ? row(traceExposure({ kind: 'oil', chokepoint: hormuz }, TRADE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) : null,
-      buyer: buyer ? { name: buyer, row: row(traceExposure({ kind: 'demand', partner: buyer }, TRADE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) } : null,
-      supplier: supplier ? { name: supplier, row: row(traceExposure({ kind: 'supply', partner: supplier }, TRADE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) } : null,
+      oil: hormuz ? row(traceExposure({ kind: 'oil', chokepoint: hormuz }, EXPOSURE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) : null,
+      buyer: buyer ? { name: buyer, row: row(traceExposure({ kind: 'demand', partner: buyer }, EXPOSURE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) } : null,
+      supplier: supplier ? { name: supplier, row: row(traceExposure({ kind: 'supply', partner: supplier }, EXPOSURE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE)) } : null,
     }
   }, [profile, gdp, gdpSlice.status])
 

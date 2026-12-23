@@ -11,7 +11,7 @@ export const LAYER_IDS: { id: keyof PanelState; label: string; desc: string }[] 
   { id: 'nuclear', label: 'NUCLEAR', desc: 'Nuclear facilities' },
   { id: 'sanctions', label: 'SANCTIONS', desc: 'Sanctioned countries' },
   { id: 'infrastructure', label: 'INFRA', desc: 'Energy infrastructure' },
-  { id: 'airspace', label: 'AIRSPACE', desc: 'Low-traffic heuristic over FIR boxes (not NOTAMs)' },
+  { id: 'airspace', label: 'AIRSPACE', desc: 'Unusually low traffic vs measured hourly baselines (not NOTAMs)' },
   { id: 'humanitarian', label: 'HUMANITARIAN', desc: 'UNHCR displacement data' },
   { id: 'vessels', label: 'VESSELS', desc: 'AIS ship tracking' },
   { id: 'oil', label: 'OIL', desc: 'Oil reserves and production' },

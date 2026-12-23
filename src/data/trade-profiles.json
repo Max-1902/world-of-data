@@ -13,7 +13,7 @@
       ]
     }
   },
-  "retrieved": "2026-10-08",
+  "retrieved": "2026-12-23",
   "profiles": {
     "US": {
       "comtradeReporter": 842,
@@ -149,7 +149,7 @@
       ],
       "tradeToGDP": null,
       "currentAccount": {
-        "value": -3.6,
+        "value": -3.8,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -429,11 +429,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 78.5,
+        "value": 78,
         "year": 2025
       },
       "currentAccount": {
-        "value": 4.5,
+        "value": 4.4,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -710,11 +710,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 62.5,
+        "value": 61.3,
         "year": 2025
       },
       "currentAccount": {
-        "value": -2.4,
+        "value": -3,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -852,11 +852,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 46.3,
+        "value": 46.7,
         "year": 2025
       },
       "currentAccount": {
-        "value": -0.4,
+        "value": -0.5,
         "year": 2025
       },
       "incomeGroup": "lower-middle"
@@ -998,7 +998,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": 1.7,
+        "value": 1.5,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -1136,7 +1136,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 57.9,
+        "value": 58,
         "year": 2025
       },
       "currentAccount": {
@@ -1282,7 +1282,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": -2.9,
+        "value": -3,
         "year": 2025
       },
       "incomeGroup": "upper-middle"
@@ -1420,7 +1420,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 45.9,
+        "value": 46.3,
         "year": 2025
       },
       "currentAccount": {
@@ -1562,11 +1562,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 86.4,
+        "value": 86.5,
         "year": 2025
       },
       "currentAccount": {
-        "value": 6.6,
+        "value": 6.5,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -1716,9 +1716,9 @@
     "TR": {
       "comtradeReporter": 792,
       "year": 2025,
-      "exportsUsdBn": 273.4,
+      "exportsUsdBn": 273.2,
       "importsUsdBn": 365.4,
-      "tradeBalanceUsdBn": -92,
+      "tradeBalanceUsdBn": -92.2,
       "topExportPartners": [
         {
           "country": "Germany",
@@ -1846,10 +1846,13 @@
         }
       ],
       "tradeToGDP": {
-        "value": 49.9,
+        "value": 49.7,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": -1.9,
+        "year": 2025
+      },
       "incomeGroup": "upper-middle"
     },
     "AE": {
@@ -1984,8 +1987,14 @@
           "pct": 4.5
         }
       ],
-      "tradeToGDP": null,
-      "currentAccount": null,
+      "tradeToGDP": {
+        "value": 224.5,
+        "year": 2025
+      },
+      "currentAccount": {
+        "value": 13.3,
+        "year": 2025
+      },
       "incomeGroup": "high"
     },
     "ZA": {
@@ -2121,7 +2130,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 60.9,
+        "value": 57.6,
         "year": 2025
       },
       "currentAccount": {
@@ -2402,7 +2411,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 67.2,
+        "value": 68,
         "year": 2025
       },
       "currentAccount": {
@@ -2544,11 +2553,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 62.5,
+        "value": 61.8,
         "year": 2025
       },
       "currentAccount": {
-        "value": 1.1,
+        "value": 0.7,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -2690,7 +2699,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": -0.9,
+        "value": -1,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -2698,13 +2707,13 @@
     "MX": {
       "comtradeReporter": 484,
       "year": 2025,
-      "exportsUsdBn": 665.9,
-      "importsUsdBn": 663.6,
-      "tradeBalanceUsdBn": 2.3,
+      "exportsUsdBn": 662.7,
+      "importsUsdBn": 663.1,
+      "tradeBalanceUsdBn": -0.5,
       "topExportPartners": [
         {
           "country": "United States",
-          "pct": 81.9
+          "pct": 82.1
         },
         {
           "country": "Canada",
@@ -2730,7 +2739,7 @@
       "topImportPartners": [
         {
           "country": "United States",
-          "pct": 37.7
+          "pct": 37.8
         },
         {
           "country": "China",
@@ -2750,24 +2759,24 @@
         },
         {
           "country": "Germany",
-          "pct": 2.9
+          "pct": 3
         }
       ],
       "topExports": [
         {
           "product": "Machinery & computers",
           "hs": "84",
-          "pct": 24.6
+          "pct": 24.7
         },
         {
           "product": "Vehicles & parts",
           "hs": "87",
-          "pct": 22.8
+          "pct": 22.9
         },
         {
           "product": "Electrical machinery & electronics",
           "hs": "85",
-          "pct": 17
+          "pct": 17.1
         },
         {
           "product": "Optical & medical instruments",
@@ -2804,7 +2813,7 @@
         {
           "product": "Electrical machinery & electronics",
           "hs": "85",
-          "pct": 21.1
+          "pct": 21
         },
         {
           "product": "Vehicles & parts",
@@ -2814,7 +2823,7 @@
         {
           "product": "Mineral fuels, oil & gas",
           "hs": "27",
-          "pct": 5.6
+          "pct": 5.7
         },
         {
           "product": "Plastics",
@@ -2828,11 +2837,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 79.9,
+        "value": 80.7,
         "year": 2025
       },
       "currentAccount": {
-        "value": -0.4,
+        "value": -0.5,
         "year": 2025
       },
       "incomeGroup": "upper-middle"
@@ -3112,11 +3121,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 138.4,
+        "value": 138.6,
         "year": 2025
       },
       "currentAccount": {
-        "value": 2.8,
+        "value": 5,
         "year": 2025
       },
       "incomeGroup": "upper-middle"
@@ -3257,39 +3266,42 @@
         "value": 190.3,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": 6.5,
+        "year": 2025
+      },
       "incomeGroup": "upper-middle"
     },
     "MY": {
       "comtradeReporter": 458,
       "year": 2025,
-      "exportsUsdBn": 462.3,
+      "exportsUsdBn": 376.4,
       "importsUsdBn": 339.6,
-      "tradeBalanceUsdBn": 122.8,
+      "tradeBalanceUsdBn": 36.8,
       "topExportPartners": [
         {
           "country": "Singapore",
-          "pct": 17.5
+          "pct": 15.5
         },
         {
           "country": "United States",
-          "pct": 13.2
+          "pct": 14.5
         },
         {
           "country": "China",
-          "pct": 11.3
+          "pct": 11.8
         },
         {
           "country": "Hong Kong",
-          "pct": 6.8
+          "pct": 6
         },
         {
           "country": "Other Asia nes (Taiwan)",
-          "pct": 6.1
+          "pct": 5.5
         },
         {
           "country": "Japan",
-          "pct": 4.3
+          "pct": 4.8
         }
       ],
       "topImportPartners": [
@@ -3322,42 +3334,42 @@
         {
           "product": "Electrical machinery & electronics",
           "hs": "85",
-          "pct": 43.2
+          "pct": 40.3
         },
         {
           "product": "Mineral fuels, oil & gas",
           "hs": "27",
-          "pct": 12.4
+          "pct": 11.2
         },
         {
           "product": "Machinery & computers",
           "hs": "84",
-          "pct": 10.4
+          "pct": 10.9
         },
         {
           "product": "Animal & vegetable fats/oils",
           "hs": "15",
-          "pct": 4.8
+          "pct": 5.7
         },
         {
           "product": "Optical & medical instruments",
           "hs": "90",
-          "pct": 4.2
+          "pct": 4.8
         },
         {
           "product": "Plastics",
           "hs": "39",
-          "pct": 2.2
+          "pct": 2.5
         },
         {
           "product": "Misc. chemical products",
           "hs": "38",
-          "pct": 1.8
+          "pct": 2
         },
         {
           "product": "Aluminium",
           "hs": "76",
-          "pct": 1.8
+          "pct": 1.9
         }
       ],
       "topImports": [
@@ -3393,10 +3405,13 @@
         }
       ],
       "tradeToGDP": {
-        "value": 136.4,
+        "value": 139,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": 1.6,
+        "year": 2025
+      },
       "incomeGroup": "upper-middle"
     },
     "PH": {
@@ -3536,7 +3551,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": -3.3,
+        "value": -3.5,
         "year": 2025
       },
       "incomeGroup": "upper-middle"
@@ -3544,17 +3559,17 @@
     "NL": {
       "comtradeReporter": 528,
       "year": 2025,
-      "exportsUsdBn": 737.6,
-      "importsUsdBn": 657.7,
-      "tradeBalanceUsdBn": 80,
+      "exportsUsdBn": 726.4,
+      "importsUsdBn": 643.2,
+      "tradeBalanceUsdBn": 83.2,
       "topExportPartners": [
         {
           "country": "Germany",
-          "pct": 22.2
+          "pct": 22.1
         },
         {
           "country": "Belgium",
-          "pct": 11.5
+          "pct": 11.6
         },
         {
           "country": "France",
@@ -3566,69 +3581,69 @@
         },
         {
           "country": "United States",
-          "pct": 4.9
+          "pct": 5.2
         },
         {
           "country": "Italy",
-          "pct": 4.4
+          "pct": 4.3
         }
       ],
       "topImportPartners": [
         {
           "country": "Germany",
-          "pct": 16.9
+          "pct": 17.4
         },
         {
           "country": "United States",
-          "pct": 9.8
+          "pct": 10.2
         },
         {
           "country": "Belgium",
-          "pct": 9.6
+          "pct": 9.8
         },
         {
           "country": "China",
-          "pct": 8.3
+          "pct": 8.5
         },
         {
           "country": "United Kingdom",
-          "pct": 4.3
+          "pct": 4.2
         },
         {
           "country": "France",
-          "pct": 3.6
+          "pct": 3.7
         }
       ],
       "topExports": [
         {
           "product": "Machinery & computers",
           "hs": "84",
-          "pct": 14.4
+          "pct": 14.3
         },
         {
           "product": "Mineral fuels, oil & gas",
           "hs": "27",
-          "pct": 13.1
+          "pct": 13.2
         },
         {
           "product": "Electrical machinery & electronics",
           "hs": "85",
-          "pct": 9.1
+          "pct": 9.4
         },
         {
           "product": "Optical & medical instruments",
           "hs": "90",
-          "pct": 6.2
+          "pct": 5.9
         },
         {
           "product": "Pharmaceuticals",
           "hs": "30",
-          "pct": 4.6
+          "pct": 4.5
         },
         {
           "product": "Vehicles & parts",
           "hs": "87",
-          "pct": 3.5
+          "pct": 3.6
         },
         {
           "product": "Plastics",
@@ -3636,8 +3651,8 @@
           "pct": 3.5
         },
         {
-          "product": "Organic chemicals",
-          "hs": "29",
+          "product": "Misc. chemical products",
+          "hs": "38",
           "pct": 2.4
         }
       ],
@@ -3645,39 +3660,42 @@
         {
           "product": "Mineral fuels, oil & gas",
           "hs": "27",
-          "pct": 16
+          "pct": 16.2
         },
         {
           "product": "Machinery & computers",
           "hs": "84",
-          "pct": 12.2
+          "pct": 12
         },
         {
           "product": "Electrical machinery & electronics",
           "hs": "85",
-          "pct": 11.7
-        },
-        {
-          "product": "Optical & medical instruments",
-          "hs": "90",
-          "pct": 5.7
+          "pct": 11.2
         },
         {
           "product": "Vehicles & parts",
           "hs": "87",
-          "pct": 5.5
+          "pct": 5.6
+        },
+        {
+          "product": "Optical & medical instruments",
+          "hs": "90",
+          "pct": 5.6
         },
         {
           "product": "Pharmaceuticals",
           "hs": "30",
-          "pct": 4
+          "pct": 3.6
         }
       ],
       "tradeToGDP": {
-        "value": 150.1,
+        "value": 152.7,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": 7.6,
+        "year": 2025
+      },
       "incomeGroup": "high"
     },
     "CH": {
@@ -3817,7 +3835,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": 7,
+        "value": 5.6,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -3955,11 +3973,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 69.5,
+        "value": 69.1,
         "year": 2025
       },
       "currentAccount": {
-        "value": 2.9,
+        "value": 3.3,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -4097,11 +4115,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 97,
+        "value": 97.3,
         "year": 2025
       },
       "currentAccount": {
-        "value": -0.9,
+        "value": -1,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -4239,11 +4257,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 104.3,
+        "value": 102.9,
         "year": 2025
       },
       "currentAccount": {
-        "value": 6.1,
+        "value": 6.5,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -4385,7 +4403,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": 14,
+        "value": 14.1,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -4523,11 +4541,11 @@
         }
       ],
       "tradeToGDP": {
-        "value": 53,
+        "value": 53.7,
         "year": 2025
       },
       "currentAccount": {
-        "value": 1.4,
+        "value": 2,
         "year": 2025
       },
       "incomeGroup": "high"
@@ -4665,7 +4683,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 51.3,
+        "value": 49.5,
         "year": 2025
       },
       "currentAccount": {
@@ -4807,7 +4825,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 60.2,
+        "value": 52.7,
         "year": 2025
       },
       "currentAccount": null,
@@ -5092,7 +5110,7 @@
         "year": 2025
       },
       "currentAccount": {
-        "value": -0.1,
+        "value": 0,
         "year": 2025
       },
       "incomeGroup": "lower-middle"
@@ -5514,7 +5532,7 @@
         }
       ],
       "tradeToGDP": {
-        "value": 30.4,
+        "value": 30.3,
         "year": 2025
       },
       "currentAccount": {
@@ -5937,7 +5955,10 @@
         "value": 37.5,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": -2.1,
+        "year": 2025
+      },
       "incomeGroup": "lower-middle"
     },
     "ET": {
@@ -6211,7 +6232,10 @@
           "pct": 3.3
         }
       ],
-      "tradeToGDP": null,
+      "tradeToGDP": {
+        "value": 63.5,
+        "year": 2025
+      },
       "currentAccount": {
         "value": 8.2,
         "year": 2025
@@ -6354,7 +6378,10 @@
         "value": 77.2,
         "year": 2025
       },
-      "currentAccount": null,
+      "currentAccount": {
+        "value": -13.5,
+        "year": 2025
+      },
       "incomeGroup": "upper-middle"
     }
   }

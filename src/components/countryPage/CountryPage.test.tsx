@@ -65,7 +65,7 @@ describe('CountryPage', () => {
     render(<CountryPage {...props} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Forecasts' }))
     expect((await screen.findAllByText(/the IMF's projection, not a measurement/)).length).toBe(3)
-    expect(await screen.findByText(/Eurostat could not be reached/)).toBeTruthy()
+    expect(await screen.findByText(/Eurostat data could not be loaded/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Open Germany in Predictions/ }))
     expect(props.onOpenPanel).toHaveBeenCalledWith('predictions')
   })

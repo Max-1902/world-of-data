@@ -17,6 +17,7 @@ import { SANCTIONED_COUNTRIES, SANCTION_COLORS } from './sanctions'
 import { OIL_GAS_DATA } from './oilgas'
 import { RESOURCE_PROFILES } from './resources'
 import { TRADE_PROFILES } from './tradeStats'
+import { EXPOSURE_PROFILES } from './tradePartners'
 import { UNHCR_OFFICES, BORDER_CROSSINGS, REFUGEE_CAMPS, CROSSING_STATUS_COLORS, OFFICE_TYPE_COLORS, TOP_HOSTING, TOP_ORIGINS } from './unhcr'
 import { COUNTRY_NEWS_SOURCES, RSS_FEEDS, CRISISWATCH_FEEDS } from './news'
 
@@ -258,6 +259,26 @@ describe('trade profiles', () => {
       }
       expect(t.currency.trim(), t.name).not.toBe('')
     }
+  })
+})
+
+describe('trade partner detail', () => {
+  it('matches every profile: same year, same top partners, shares that sum to at most 100', () => {
+    for (const p of EXPOSURE_PROFILES) {
+      expect(p.detail, `${p.name}: no partner detail for ${p.year}`).toBeDefined()
+      const d = p.detail!
+      for (const [m, top] of [[d.exports, p.topExportPartners], [d.imports, p.topImportPartners]] as const) {
+        const v = [...m.values()]
+        expect(v.reduce((a, b) => a + b, 0), p.name).toBeLessThanOrEqual(100.5)
+        expect(Math.min(...v), p.name).toBeGreaterThanOrEqual(d.minShare)
+        for (const t of top) expect(Math.abs((m.get(t.country) ?? NaN) - t.pct), `${p.name} / ${t.country}`).toBeLessThanOrEqual(0.06)
+      }
+      for (const f of [d.fuelExports, d.fuelImports]) { expect(f, p.name).toBeGreaterThanOrEqual(0); expect(f, p.name).toBeLessThanOrEqual(100) }
+    }
+  })
+  it('names each profiled economy the way the partner lists do, so a shock from it reaches its partners', () => {
+    const partners = new Set(EXPOSURE_PROFILES.flatMap(p => [...(p.detail?.exports.keys() ?? []), ...(p.detail?.imports.keys() ?? [])]))
+    expect(EXPOSURE_PROFILES.filter(p => !partners.has(p.name)).map(p => p.name)).toEqual([])
   })
 })
 

@@ -49,6 +49,8 @@ describe('LineChart', () => {
     const range = option.series.find((series: { name: string }) => series.name === 'interval-range-ci')
     expect(lower.data).toEqual([[2000, null], [2001, null], [2002, 3], [2003, 1]])
     expect(range.data).toEqual([[2000, null], [2001, null], [2002, 0], [2003, 6]])
+    // regression: the default strategy does not stack across zero, so a range like −1.3 to +0.1 was drawn above zero
+    for (const s of [lower, range]) expect(s.stackStrategy).toBe('all')
     expect(option.series.find((series: { name: string }) => series.name === 'Actual').showSymbol).toBe(true)
     expect(screen.getByTestId('echarts-tooltips').textContent).toContain('95% interval')
     expect(screen.getByTestId('echarts-tooltips').textContent).toContain('1% to 7%')

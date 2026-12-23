@@ -61,6 +61,28 @@ describe('demand shock', () => {
   })
 })
 
+describe('with the full partner list', () => {
+  const detail = { exports: new Map([['A', 30], ['Z', 0.4]]), imports: new Map([['A', 25]]), minShare: 0.1, fuelExports: 1.5, fuelImports: 20 }
+  const X = profile('XX', 'Xland', { detail })
+  const trace = (partner: string) => traceExposure({ kind: 'demand', partner }, [X], gdp([['XX', 1000]]), EIA).rows[0]
+  it('is exact for a small partner far outside the top 6', () => {
+    expect(trace('Z')).toMatchObject({ bounded: false })
+    expect(trace('Z').lo).toBeCloseTo(0.04)
+    expect(partnerNames([X])).toContain('Z')
+  })
+  it('bounds an unlisted partner by the reporting cut-off, not the 6th share', () => {
+    expect(trace('Q')).toMatchObject({ bounded: true, lo: 0 })
+    expect(trace('Q').hi).toBeCloseTo(0.01)
+    expect(trace('Q').path[0].text).toContain('of 0.1% or more')
+  })
+  it('uses the exact fuels share for oil shocks, so nothing is a range', () => {
+    const r = traceExposure({ kind: 'oil', chokepoint: { id: 'h', name: 'H', oilFlowMbd: 20 } as Chokepoint }, [X], gdp([['XX', 1000]]), EIA).rows[0]
+    expect(r.bounded).toBe(false)
+    expect(r.net!.lo).toBeCloseTo(1.5 / 10 - 2)
+    expect(r.direction).toBe('loss')
+  })
+})
+
 describe('supply shock', () => {
   it('reads import shares and imports', () => {
     const r = traceExposure({ kind: 'supply', partner: 'A' }, [profile('XX', 'Xland', { importsUsdBn: 300 })], gdp([['XX', 1000]]), EIA)

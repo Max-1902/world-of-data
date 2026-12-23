@@ -64,7 +64,8 @@ export async function fetchFlights(): Promise<Flight[]> {
   }
 }
 
-function parseStates(data: { states?: unknown[][] }): Flight[] {
+/** Airborne aircraft with a position. Shared with scripts/record.ts so the baseline counts what the app counts. */
+export function parseStates(data: { states?: unknown[][] }): Flight[] {
   if (!data.states || !Array.isArray(data.states)) {
     console.warn('[OpenSky] no states in response')
     return []

@@ -149,7 +149,7 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
                 <p className="viz-verdict">The forecast cannot see trade, prices, policy or shocks. Shock exposure traces which economies a shock reaches, step by step, from reported trade links, with the evidence behind each step labelled. It is separate from the forecast above and does not change the number: the forecast has no scenario analysis of its own yet.</p>
                 <div className="fh-links">
                   <button className="text-link" onClick={() => onOpenPanel('exposure')}>Trace a shock <ArrowRight size={13} /></button>
-                  <button className="text-link" onClick={() => onOpenPanel('nowcast')}>GDP nowcast, EU economies <ArrowRight size={13} /></button>
+                  <button className="text-link" onClick={() => onOpenPanel('nowcast')}>GDP nowcast, 40 economies <ArrowRight size={13} /></button>
                 </div>
               </div>
             </div>

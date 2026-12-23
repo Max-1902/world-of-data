@@ -4,7 +4,8 @@
 # Run by the LaunchAgent that scripts/install-mac-autoupdate.sh installs: launchd starts it whenever
 # origin/main moves locally (after a push or a pull), at login, and every few minutes as a fallback.
 # It builds from a clean `git archive` of that exact commit in its own folder, never from the working
-# tree, so uncommitted edits (or another session's half-finished work) can't reach the app.
+# tree, so uncommitted edits (or another session's half-finished work) can't reach the app. The typecheck and the
+# full test suite must pass on that commit first; otherwise the installed app stays as it is.
 #
 # If the app is open it is quit (SIGTERM, which Electron treats as a normal quit), replaced and reopened.
 # The version it replaced is kept as previous.app in the state folder, overwritten on the next update.
@@ -37,6 +38,18 @@ trap 'rm -rf "$LOCK"' EXIT
 
 case "$(uname -m)" in arm64) ARCH=--arm64; OUT=mac-arm64 ;; *) ARCH=--x64; OUT=mac ;; esac
 
+# The same checks as CI, run on the exact commit before anything is installed. A failed
+# test run is repeated once with a longer limit: this job runs at background priority, and a slow machine must not look
+# like a broken commit. (Vitest already uses every core, so splitting the suite only makes tests time out.)
+check() {
+  log "typecheck and tests"
+  npm run -s typecheck || { log "typecheck failed"; return 1; }
+  npx --no-install vitest run --reporter=dot --testTimeout=30000 && return 0
+  log "tests failed, trying once more"
+  npx --no-install vitest run --reporter=dot --testTimeout=60000 && return 0
+  log "tests failed twice"; return 1
+}
+
 build() { # $1 = commit
   mkdir -p "$BUILD"
   find "$BUILD" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} + || return 1
@@ -48,6 +61,7 @@ build() { # $1 = commit
     npm ci --no-audit --no-fund || return 1
     echo "$sum" >"$STATE/lock-sum"
   fi
+  check || return 1
   node scripts/build-desktop.mjs || return 1
   npx --no-install electron-builder --mac dir "$ARCH" --publish never || return 1
   [ -d "$BUILD/release/$OUT/$NAME.app" ]
@@ -76,8 +90,8 @@ while :; do
   SHORT=${TARGET:0:7}
   log "updating to $SHORT"
   if ! build "$TARGET"; then
-    log "build of $SHORT failed"; echo "$TARGET" >"$STATE/failed-sha"
-    notify "Update to $SHORT failed to build. Log: ~/Library/Application Support/World of Data Updater/update.log"
+    log "checks or build of $SHORT failed"; echo "$TARGET" >"$STATE/failed-sha"
+    notify "Update to $SHORT did not pass its checks or build; the current app stays. Log: ~/Library/Application Support/World of Data Updater/update.log"
     exit 1
   fi
   install_app || exit 1

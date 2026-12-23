@@ -362,8 +362,8 @@ describe('exposure', () => {
 })
 
 describe('nowcast', () => {
-  it('rejects economies outside the EU instead of guessing', async () => {
-    expect((await run('nowcast', ['Japan'])).text).toMatch(/EU member states only/)
+  it('rejects economies without production data instead of guessing', async () => {
+    expect((await run('nowcast', ['China'])).text).toMatch(/only EU members and 13 other economies/)
   })
   it('reports a failed Eurostat request as an error, not a figure', async () => {
     m.fetchNowcastData.mockRejectedValue(new Error('Eurostat HTTP 503'))

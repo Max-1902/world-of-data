@@ -122,3 +122,41 @@ export function scoreRecords(records: readonly ForecastRecord[], actuals: readon
   }
   return out.sort((a, b) => b.issued.localeCompare(a.issued) || a.year - b.year)
 }
+
+/** The committed record of the G20 forecasts, written by scripts/record.ts (public/data/forecast-ledger.json). */
+export interface ForecastLedger {
+  /** first day anything was recorded */
+  started: string
+  records: ForecastRecord[]
+}
+
+/** Adds the records whose inputs differ from that key's latest one. Existing records are never changed or dropped. */
+export function appendToLedger(ledger: ForecastLedger, fresh: readonly ForecastRecord[]): { ledger: ForecastLedger; added: number } {
+  const latest = new Map<string, ForecastRecord>()
+  for (const r of ledger.records) latest.set(r.key, r)
+  const add = fresh.filter(r => { const prev = latest.get(r.key); return !prev || !sameInputs(prev, r) })
+  return { ledger: { ...ledger, records: [...ledger.records, ...add] }, added: add.length }
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const nums = (o: unknown, keys: string[]) => !!o && typeof o === 'object' && keys.every(k => Number.isFinite((o as Record<string, unknown>)[k]))
+
+/** True for a complete record; anything read from a file is checked with this before it is used or scored. */
+export function isForecastRecord(v: unknown): v is ForecastRecord {
+  const r = v as ForecastRecord | null
+  return !!r && typeof r === 'object' && typeof r.key === 'string' && /^[A-Z]{2}\|.+/.test(r.key) && typeof r.issued === 'string' && DAY.test(r.issued)
+    && (r.model === 'ar' || r.model === 'naive')
+    && Array.isArray(r.tail) && r.tail.length > 0 && r.tail.every(p => nums(p, ['year', 'value']))
+    && Array.isArray(r.points) && r.points.length > 0 && r.points.every(p => nums(p, ['year', 'value', 'lo', 'hi']))
+    && (r.imf === undefined || (!!r.imf && typeof r.imf.vintage === 'string' && Array.isArray(r.imf.points) && r.imf.points.every(p => nums(p, ['year', 'value']))))
+}
+
+/** Several record lists as one, oldest first, exact repeats dropped. */
+export function mergeRecords(...lists: (readonly ForecastRecord[])[]): ForecastRecord[] {
+  const byId = new Map<string, ForecastRecord>()
+  for (const r of lists.flat()) {
+    const id = `${r.key}|${r.issued}|${r.model}|${JSON.stringify(r.tail)}|${r.imf?.vintage ?? ''}`
+    if (!byId.has(id)) byId.set(id, r)
+  }
+  return [...byId.values()].sort((a, b) => a.issued.localeCompare(b.issued))
+}

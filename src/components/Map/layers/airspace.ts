@@ -18,7 +18,7 @@ export function addAirspaceLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
         [fir.minLng, fir.minLat],
       ]],
     },
-    properties: { icao: fir.icao, name: fir.name, status: 'normal', baseline: fir.baseline },
+    properties: { icao: fir.icao, name: fir.name, status: 'normal' },
   }))
   map.addSource('airspace-fir', {
     type: 'geojson',
@@ -27,7 +27,7 @@ export function addAirspaceLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
   map.addLayer({
     id: 'airspace-fill', type: 'fill', source: 'airspace-fir',
     paint: {
-      // very low / low traffic vs a hand-set reference: amber and grey, not "closure" red (see services/notam.ts)
+      // very low / low traffic vs the measured baseline: amber and grey, not "closure" red (see services/notam.ts)
       'fill-color': ['match', ['get', 'status'],
         'very_low', '#ff8800',
         'low',      '#9ca3af',
@@ -53,7 +53,7 @@ export function addAirspaceLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
   })
 }
 
-/** Airspace low-traffic overlay: OpenSky counts vs hand-set references (services/notam.ts) */
+/** Airspace low-traffic overlay: OpenSky counts vs measured hourly baselines (services/notam.ts) */
 export function useAirspaceData({ mapRef, layersReadyRef }: MapHandle, { flights, showAirspace }: Pick<MapViewProps, 'flights' | 'showAirspace'>) {
   useEffect(() => {
     const map = mapRef.current
@@ -80,7 +80,6 @@ export function useAirspaceData({ mapRef, layersReadyRef }: MapHandle, { flights
         properties: {
           icao: fir.icao, name: fir.name,
           status: s?.status ?? 'normal',
-          baseline: fir.baseline,
         },
       }
     })

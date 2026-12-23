@@ -6,14 +6,15 @@
  * "statistical"; the numbers are arithmetic on reported figures.
  *
  * Links used (all already in the app, all sourced):
- *  - partner shares of each reporter's goods exports / imports — UN Comtrade, top 6 partners per reporter, 45 reporters
+ *  - partner shares of each reporter's goods exports / imports — UN Comtrade, every partner above 0.1%, 45 reporters
  *  - goods exports / imports in US$ and the HS 27 ("mineral fuels, oil & gas") share of each — UN Comtrade
  *  - GDP in current US$ — World Bank (NY.GDP.MKTP.CD)
  *  - oil flow through each chokepoint — U.S. EIA, World Oil Transit Chokepoints
  *
  * What the data cannot say, and so the results never claim: which country's cargo passes which chokepoint (EIA gives one
  * total per strait), services trade, value added (gross flows count re-exports), second-round effects, or substitution.
- * A partner outside a reporter's top 6 is only known to take less than the 6th-largest share, so it is an upper bound.
+ * A partner the data leaves out is only known to be below the cut-off (0.1%, or the 6th-largest share for a profile without
+ * the full list), so it is an upper bound.
  */
 import type { TradeProfile } from '../services/tradeStats'
 import type { Chokepoint } from '../services/chokepoints'
@@ -82,10 +83,13 @@ const r1 = (v: number) => Math.round(v * 10) / 10
 const fmt = (v: number) => (Math.abs(v) < 0.05 ? '0' : `${v < 0 ? '−' : ''}${Math.abs(v) >= 10 ? Math.round(Math.abs(v)) : r1(Math.abs(v))}`)
 export const fmtRange = (lo: number, hi: number, unit = '%') => (Math.abs(hi - lo) < 0.05 ? `${fmt(lo)}${unit}` : `${fmt(lo)}${lo < 0 || hi < 0 ? ' to ' : '–'}${fmt(hi)}${unit}`)
 
-/** Every partner name that appears in any reporter's top-6 lists, for the shock picker. */
+/** Every partner name that appears in any reporter's lists, for the shock picker. */
 export function partnerNames(profiles: readonly TradeProfile[]): string[] {
   const names = new Set<string>()
-  for (const p of profiles) for (const x of [...p.topExportPartners, ...p.topImportPartners]) names.add(x.country)
+  for (const p of profiles) {
+    for (const x of [...p.topExportPartners, ...p.topImportPartners]) names.add(x.country)
+    if (p.detail) for (const n of [...p.detail.exports.keys(), ...p.detail.imports.keys()]) names.add(n)
+  }
   for (const p of profiles) names.add(p.name)
   return [...names].sort((a, b) => a.localeCompare(b))
 }
@@ -95,6 +99,13 @@ function shareOf(list: readonly { pct: number }[], hit: { pct: number } | undefi
   const cutoff = list.length ? Math.min(...list.map(x => x.pct)) : 0
   return hit ? { lo: hit.pct, hi: hit.pct, exact: true, cutoff } : { lo: 0, hi: cutoff, exact: false, cutoff }
 }
+
+/** The same from the full partner list: exact if listed, else below its small cut-off. */
+function shareFrom(shares: ReadonlyMap<string, number>, name: string, cutoff: number): ReturnType<typeof shareOf> {
+  const pct = shares.get(name)
+  return pct === undefined ? { lo: 0, hi: cutoff, exact: false, cutoff } : { lo: pct, hi: pct, exact: true, cutoff }
+}
+const exactShare = (pct: number) => ({ lo: pct, hi: pct, exact: true, cutoff: 0 })
 
 function gdpStep(p: TradeProfile, g: Gdp): Step {
   const gap = Math.abs(Number(g.year) - p.year)
@@ -107,7 +118,7 @@ const TRADE_CAVEATS = [
   'Goods only: services trade is not in the data.',
   'Gross flows, not value added: re-export hubs (Netherlands, Singapore, Hong Kong, UAE) look more exposed than the final buyer or seller.',
   'First-order only: no second-round effects, rerouting or substitution to other partners.',
-  'Only the top 6 partners of each reporter are known; anything below is shown as an upper bound.',
+  'Partners below 0.1% of a reporter\'s trade are shown as an upper bound. Trade a reporter does not assign to a country (confidential or unspecified) is in its total but in no partner\'s share.',
 ]
 
 /** Exposure of each reporter to a fall in `partner`'s purchases (demand) or to a cut in supply from `partner`. */
@@ -129,14 +140,16 @@ function partnerShock(shock: Extract<Shock, { kind: 'demand' | 'supply' }>, prof
     const g = gdp.get(p.iso2)
     if (!g || !(g.usd > 0)) { skipped.push({ name: p.name, reason: 'no World Bank GDP figure' }); continue }
     const list = demand ? p.topExportPartners : p.topImportPartners
-    const s = shareOf(list, list.find(x => x.country === shock.partner))
+    const s = p.detail
+      ? shareFrom(demand ? p.detail.exports : p.detail.imports, shock.partner, p.detail.minShare)
+      : shareOf(list, list.find(x => x.country === shock.partner))
     const total = demand ? p.exportsUsdBn : p.importsUsdBn
     const ofGdp = (total * 1e9 / g.usd) * 100
     const lo = s.lo / 100 * ofGdp, hi = s.hi / 100 * ofGdp
     const path: Step[] = [
       s.exact
         ? { kind: 'observed', text: `${shock.partner} ${demand ? 'takes' : 'supplies'} ${s.lo}% of ${p.name}'s goods ${flow}.`, source: COMTRADE, year: String(p.year) }
-        : { kind: 'observed', text: `${shock.partner} is not among ${p.name}'s top 6 ${demand ? 'export markets' : 'suppliers'}, so its share is below ${s.cutoff}%.`, source: COMTRADE, year: String(p.year) },
+        : { kind: 'observed', text: `${shock.partner} is not among ${p.name}'s ${p.detail ? 'reported' : 'top 6'} ${demand ? 'export markets' : 'suppliers'}${p.detail ? ` of ${s.cutoff}% or more` : ''}, so its share is below ${s.cutoff}%.`, source: COMTRADE, year: String(p.year) },
       { kind: 'observed', text: `${p.name}'s goods ${flow}: US$${fmt(total)}bn, ${fmt(ofGdp)}% of GDP.`, source: COMTRADE, year: String(p.year) },
       gdpStep(p, g),
       { kind: 'observed', text: `${demand ? 'Sales to' : 'Purchases from'} ${shock.partner}: ${fmtRange(lo, hi)} of ${p.name}'s GDP (the two shares multiplied).` },
@@ -194,8 +207,8 @@ function oilShock(shock: Extract<Shock, { kind: 'oil' }>, profiles: readonly Tra
   for (const p of profiles) {
     const g = gdp.get(p.iso2)
     if (!g || !(g.usd > 0)) { skipped.push({ name: p.name, reason: 'no World Bank GDP figure' }); continue }
-    const ex = shareOf(p.topExports, p.topExports.find(x => x.hs === FUELS_HS))
-    const im = shareOf(p.topImports, p.topImports.find(x => x.hs === FUELS_HS))
+    const ex = p.detail ? exactShare(p.detail.fuelExports) : shareOf(p.topExports, p.topExports.find(x => x.hs === FUELS_HS))
+    const im = p.detail ? exactShare(p.detail.fuelImports) : shareOf(p.topImports, p.topImports.find(x => x.hs === FUELS_HS))
     const toGdp = (bn: number) => (bn * 1e9 / g.usd) * 100
     const exLo = toGdp(p.exportsUsdBn * ex.lo / 100), exHi = toGdp(p.exportsUsdBn * ex.hi / 100)
     const imLo = toGdp(p.importsUsdBn * im.lo / 100), imHi = toGdp(p.importsUsdBn * im.hi / 100)
@@ -226,7 +239,6 @@ function oilShock(shock: Extract<Shock, { kind: 'oil' }>, profiles: readonly Tra
     caveats: [
       'HS 27 covers all mineral fuels (crude, refined products, gas, coal), not crude oil alone, and gas and coal prices do not move one-for-one with oil.',
       'Price channel only: physical shortages for countries whose supply uses this route are not modelled, because the route split is not in the data.',
-      'Only products in each reporter\'s top 8 export and top 6 import chapters are known; a missing fuels chapter is shown as a range.',
       'First-order trade-balance effect: no demand response, no second-round effects on growth or inflation.',
     ],
   }
@@ -248,7 +260,7 @@ export function summarizeExposure(res: ExposureResult, top = 8): string {
   const rows = res.rows.slice(0, top).map(r => {
     const dir = r.direction === 'loss' ? ' (net fuel importer)' : r.direction === 'gain' ? ' (net fuel exporter)' : ''
     const eff = (r.effect ? `; assumed-shock effect ${fmtRange(r.effect.lo, r.effect.hi)} of GDP` : '') + (r.growth ? `; implied GDP growth change ${pp(r.growth.mid)} (range ${pp(r.growth.lo)} to ${pp(r.growth.hi)}${r.growth.crossesZero ? ', not distinguishable from zero' : ''}; statistical association, not a cause)` : '')
-    return `${r.name}: ${fmtRange(r.lo, r.hi)} of GDP${r.bounded ? ' (bounded: share outside the top-6 lists)' : ''}${dir}${eff}`
+    return `${r.name}: ${fmtRange(r.lo, r.hi)} of GDP${r.bounded ? ' (bounded: the partner is below the reported cut-off)' : ''}${dir}${eff}`
   })
   return [
     res.title + '.',

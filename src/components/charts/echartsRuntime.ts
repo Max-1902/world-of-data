@@ -3,14 +3,14 @@ import type { EChartsType } from 'echarts/core'
 import { LineChart, BarChart, ScatterChart, HeatmapChart } from 'echarts/charts'
 import {
   AriaComponent, AxisPointerComponent, DataZoomComponent, GridComponent,
-  MarkAreaComponent, MarkLineComponent, TooltipComponent,
+  MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapContinuousComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
 use([
   LineChart, BarChart, ScatterChart, HeatmapChart,
   AriaComponent, AxisPointerComponent, DataZoomComponent, GridComponent,
-  MarkAreaComponent, MarkLineComponent, TooltipComponent, CanvasRenderer,
+  MarkAreaComponent, MarkLineComponent, TooltipComponent, VisualMapContinuousComponent, CanvasRenderer,
 ])
 
 // No useDirtyRect: it is experimental in ECharts and left half-painted labels after scrolling.

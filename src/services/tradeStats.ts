@@ -14,6 +14,17 @@
 import generated from '../data/trade-profiles.json'
 import { resolveISO2 } from './worldbank'
 
+export interface TradeDetail {
+  /** partner name → % of goods exports / imports */
+  exports: ReadonlyMap<string, number>
+  imports: ReadonlyMap<string, number>
+  /** partners below this % of the total are left out of the maps */
+  minShare: number
+  /** mineral fuels (HS 27), % of goods exports / imports */
+  fuelExports: number
+  fuelImports: number
+}
+
 export interface TradeProfile {
   iso2: string
   name: string
@@ -21,6 +32,8 @@ export interface TradeProfile {
   // Top export/import partners (% of total)
   topExportPartners: { country: string; pct: number }[]
   topImportPartners: { country: string; pct: number }[]
+  /** every partner above a small share, and the exact fuels share; only on EXPOSURE_PROFILES (services/tradePartners.ts) */
+  detail?: TradeDetail
   // Top exported/imported product categories (HS2-level descriptions, with the HS chapter code)
   topExports: { product: string; hs: string; pct: number }[]
   topImports: { product: string; hs: string; pct: number }[]

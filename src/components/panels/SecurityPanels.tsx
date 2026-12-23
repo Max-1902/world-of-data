@@ -8,7 +8,7 @@ import { NewsArticle } from '../../types'
 import { searchGDELTNews, fetchSanctionsNews } from '../../services/news'
 import { SANCTIONED_COUNTRIES, SANCTION_COLORS, type SanctionedCountry } from '../../services/sanctions'
 import { MILITARY_FACILITIES, NUCLEAR_PLANTS, FACILITY_COLORS, FACILITY_LABELS, PLANT_STATUS_COLORS } from '../../services/military'
-import { analyzeAirspace, FIR_STATUS_LABEL, type NOTAMAlert, type FIRStatus } from '../../services/notam'
+import { analyzeAirspace, baselineProgress, FIR_STATUS_LABEL, type NOTAMAlert, type FIRStatus } from '../../services/notam'
 import { usePolling } from '../../hooks/usePolling'
 import { useDebounced } from '../../hooks/useDebounced'
 import { ArticleRow } from './NewsPanels'
@@ -276,7 +276,7 @@ export function NuclearPanel() {
 }
 
 // ── Airspace Monitor Panel ─────────────────────────────────────────────────────
-const SEV_COL: Record<string, string> = { critical: 'var(--red)', warning: 'var(--amber)', info: 'var(--text2)' }
+const SEV_COL: Record<string, string> = { warning: 'var(--amber)', info: 'var(--text2)' }
 
 const STATUS_COL: Record<FIRStatus['status'], string> = { very_low: 'var(--amber)', low: 'var(--text2)', normal: 'var(--accent)', not_assessed: 'var(--text3)', no_data: 'var(--text3)' }
 
@@ -298,7 +298,7 @@ export function AirspacePanel({ flights }: { flights: { latitude: number | null;
         <span style={{ marginLeft: 'auto', fontSize: '9.5px', color: 'var(--text3)' }}>{new Date().toLocaleTimeString()}</span>
       </div>
       <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--border)', fontSize: 10, color: 'var(--text3)', lineHeight: 1.4 }}>
-        OpenSky aircraft counts in rough FIR boxes vs hand-set reference counts. Not NOTAMs and not closures: low counts can mean thin receiver coverage. No alerts at local night.
+        OpenSky aircraft counts in rough FIR boxes vs the median measured at the same UTC hour. Not NOTAMs and not closures: low counts can mean lost receiver coverage. {baselineProgress()}
       </div>
       <div style={{ display: 'flex', gap: 4, padding: '6px 8px', borderBottom: '1px solid var(--border)' }}>
         <button className={`news-tab ${tab==='alerts'?'active':''}`} onClick={() => setTab('alerts')}>
@@ -311,7 +311,7 @@ export function AirspacePanel({ flights }: { flights: { latitude: number | null;
       <div style={{ flex: 1, overflowY: 'auto' }}>
         {tab === 'alerts' && alerts.length === 0 && (
           <div style={{ padding: '12px 10px', fontSize: '11.5px', color: 'var(--text3)' }}>
-            {feedOk ? 'No assessed FIR is below its reference right now.' : 'Flight feed empty or partial: airspace not assessed.'}
+            {feedOk ? statuses.some(s => s.status !== 'not_assessed') ? 'No assessed FIR has unusually low traffic right now.' : 'Nothing is assessed at this hour yet: baselines are still being measured. See All FIRs.' : 'Flight feed empty or partial: airspace not assessed.'}
           </div>
         )}
         {tab === 'alerts' && alerts.map((a: NOTAMAlert) => (
@@ -327,7 +327,7 @@ export function AirspacePanel({ flights }: { flights: { latitude: number | null;
               <div style={{ fontSize: '11px', color: 'var(--text2)', lineHeight: 1.5 }}>{a.message}</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 2, fontSize: '10px', color: 'var(--text3)' }}>
                 <span>Live: <b style={{ color: 'var(--text1)' }}>{a.liveCount}</b></span>
-                <span>Hand-set reference: <b style={{ color: 'var(--text2)' }}>~{a.baseline}</b></span>
+                <span>Measured median: <b style={{ color: 'var(--text2)' }}>{a.baseline}</b></span>
               </div>
             </div>
           </div>

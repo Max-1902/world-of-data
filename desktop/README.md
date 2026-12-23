@@ -37,8 +37,8 @@ bash scripts/install-mac-autoupdate.sh               # --uninstall to remove
 This installs a LaunchAgent (`app.worldofdata.autoupdate`) that keeps `/Applications/World of Data.app` at this
 repo's `origin/main`. Whenever `origin/main` moves on this Mac (a push or a pull), and at login, it builds that
 exact commit from a clean `git archive` (never the working tree, so uncommitted edits stay out), quits the app if
-it is open, swaps it in, reopens it and shows a notification. A commit that fails to build is skipped until the
-next one; the app it replaced is kept as `previous.app`. Keys and settings are not touched. State and the log are
+it is open, swaps it in, reopens it and shows a notification. Each commit must first pass the typecheck and the full
+test suite; one that fails a check or the build is skipped until the next one and the current app stays; the app it replaced is kept as `previous.app`. Keys and settings are not touched. State and the log are
 in `~/Library/Application Support/World of Data Updater/`. Pushes made from another machine arrive on the next
 `git pull` here.
 

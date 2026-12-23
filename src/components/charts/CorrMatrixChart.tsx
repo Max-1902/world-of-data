@@ -45,13 +45,15 @@ export function CorrMatrixChart({ matrix, labels, names, onPick }: {
         return chartTooltip(`${names[data.i]} × ${names[data.j]}`, [{ value: r == null ? 'Too few countries in common' : `ρ = ${r.toFixed(2)} · ${data.n} countries`, color: r == null ? palette.faint : divergingColor(r, neutral) }, ...(data.i !== data.j && r != null && onPick ? [{ value: 'Click to plot this pair' }] : [])])
       },
     },
+    // ECharts refuses to draw a grid heatmap without a visualMap; every cell opts out of it and keeps its own colour
+    visualMap: { show: false, min: -1, max: 1, seriesIndex: 0 },
     series: [{
       type: 'heatmap',
       data: matrix.rho.flatMap((row, i) => row.map((rho, j) => {
         const diagonal = i === j
         const fill = rho === null || diagonal ? null : divergingColor(rho, neutral)
         return {
-          value: [j, i, rho ?? 0], i, j, rho, n: matrix.n[i][j],
+          value: [j, i, rho ?? 0], i, j, rho, n: matrix.n[i][j], visualMap: false,
           itemStyle: { color: fill ?? (diagonal ? 'transparent' : palette.surface2), borderColor: diagonal ? palette.grid : palette.surface, borderWidth: diagonal ? 1 : 1.5, borderRadius: 3 },
           labelText: diagonal ? '1' : rho === null ? '–' : rho.toFixed(2).replace('0.', '.').replace('-', '−'),
           labelColor: diagonal ? palette.faint : fill && Math.abs(rho ?? 0) >= 0.3 ? inkOn(fill) : palette.muted,

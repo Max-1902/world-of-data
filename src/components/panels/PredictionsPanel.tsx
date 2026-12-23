@@ -9,8 +9,9 @@ import { LineChart, type LinePoint } from '../charts/LineChart'
 import { AskAnalystButton } from '../AskAnalyst'
 import { Kpi, Method, PERIODS, inPeriod, plain, toLine, type Period } from './countryLookup/shared'
 import { WEO_FOR_WB, fetchWeo, weoPoints, type WeoPayload } from '../../services/imfWeo'
-import { recordsFor, remember } from '../../services/forecastLog'
-import { makeRecord, scoreRecords, type ForecastRecord } from '../../utils/forecastRecord'
+import { exportLog, importLog, recordsFor, remember } from '../../services/forecastLog'
+import { fetchLedger } from '../../services/forecastLedger'
+import { makeRecord, mergeRecords, scoreRecords, type ForecastLedger, type ForecastRecord } from '../../utils/forecastRecord'
 import { SinceBlock } from '../forecast/SinceBlock'
 import { EvidenceTag, SourceLine, StatusLabel } from '../DataLabels'
 
@@ -83,14 +84,20 @@ function ImfBlock({ weo, imf, lastYear, lastValue, ours, unit }: {
   )
 }
 
-function TrackBlock({ records, series, unit, since }: { records: ForecastRecord[]; series: Pt[]; unit: string; since: string }) {
+/** Forecasts scored once their year is published: the ones this device showed plus the committed G20 ledger. */
+function TrackBlock({ seriesKey, records: own, series, unit, since }: { seriesKey: string; records: ForecastRecord[]; series: Pt[]; unit: string; since: string }) {
+  const [ledger, setLedger] = useState<ForecastLedger | null>(null)
+  useEffect(() => { let live = true; void fetchLedger().then(l => { if (live) setLedger(l) }); return () => { live = false } }, [])
+  const kept = useMemo(() => ledger?.records.filter(r => r.key === seriesKey) ?? [], [ledger, seriesKey])
+  const records = useMemo(() => mergeRecords(kept, own), [kept, own])
   const scored = scoreRecords(records, series)
   const first = records[0]?.issued ?? since
+  const where = kept.length ? 'the committed G20 ledger and this device' : 'this device only'
   return (
     <div className="pred-block">
-      <div className="pred-block-h">Track record on this device</div>
+      <div className="pred-block-h">Track record</div>
       {scored.length === 0
-        ? <p className="viz-verdict">No forecast recorded here (since {first}) has reached its year yet. Each one is scored, with the IMF's figure from the same day, once the World Bank publishes that year.</p>
+        ? <p className="viz-verdict">No recorded forecast (since {first}, from {where}) has reached its year yet. Each one is scored, with the IMF's figure from the same day, once the World Bank publishes that year.</p>
         : <>
             <div className="viz-table-wrap"><table className="viz-table">
               <thead><tr><th scope="col">Year</th><th scope="col">Made</th><th scope="col">Ours (interval)</th><th scope="col">Actual</th><th scope="col">Inside?</th><th scope="col">IMF then</th></tr></thead>
@@ -102,8 +109,39 @@ function TrackBlock({ records, series, unit, since }: { records: ForecastRecord[
                 </tr>
               ))}</tbody>
             </table></div>
-            <p className="viz-verdict">{scored.filter(r => r.inside).length} of {scored.length} outcomes fell inside our interval. Recorded only in this browser, so this is a small, informal record, not a validation.</p>
+            <p className="viz-verdict">{scored.filter(r => r.inside).length} of {scored.length} outcomes fell inside our interval. Recorded from {where}, so this is still a small record, not a validation.</p>
           </>}
+    </div>
+  )
+}
+
+/** Save this device's forecast record to a file, or merge one back in. */
+function RecordFile() {
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  function save() {
+    const url = URL.createObjectURL(new Blob([exportLog()], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url; a.download = `forecast-record-${today()}.json`; a.click()
+    URL.revokeObjectURL(url)
+  }
+  async function load(file: File | undefined) {
+    if (!file) return
+    try {
+      const r = importLog(await file.text())
+      setMsg({ ok: true, text: `${r.added} forecast${r.added === 1 ? '' : 's'} added${r.skipped ? `, ${r.skipped} incomplete skipped` : ''}. Reopen a country to see them scored.` })
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }) }
+  }
+  return (
+    <div className="pred-block">
+      <div className="pred-block-h">This device's forecast record</div>
+      <p className="viz-verdict">Forecasts you open are recorded in this browser. Save a copy before clearing it, or to merge them on another device.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button className="cy-btn" onClick={save}>Export record</button>
+        <label className="cy-btn" style={{ cursor: 'pointer' }}>Import record
+          <input type="file" accept="application/json,.json" className="sr-only" onChange={e => { void load(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        {msg && (msg.ok ? <span role="status">{msg.text}</span> : <StatusLabel status="error">{msg.text}</StatusLabel>)}
+      </div>
     </div>
   )
 }
@@ -250,7 +288,7 @@ function Section({ target, series, period, country }: { target: Target; series: 
         {policy && <p className="viz-verdict">{policy.evidence}</p>}
         <ImfBlock weo={weo} imf={imf} lastYear={last.x} lastValue={last.y} ours={fc.points} unit={u} />
         {memory && <SinceBlock memory={memory} unit={u} />}
-        {memory && <TrackBlock records={memory.records} series={series} unit={u} since={memory.since} />}
+        {memory && <TrackBlock seriesKey={memory.now.key} records={memory.records} series={series} unit={u} since={memory.since} />}
         <Method caveats={`A forecast ${HORIZON} years out on an annual series this short carries a wide, genuine interval — shown, not hidden. The backtests only ever fit on data before the year they are scored against (no look-ahead), but they use today's revised World Bank figures, not the data as first published, so they are more favourable than a real-time test. The choice of headline model was written down before the cross-country backtest was run, but that data had been studied before, so it is not a test on unseen data; only forecasts scored against years that have not happened yet are.`}>
           {isAr
             ? <>Low-order autoregression (AR{AR_ORDER}) fit by ordinary least squares on the most recent unbroken run of years; forecast iterated forward using the model's own prior steps. 95% interval: rerun the same model from every past year with at least 10 years before it, keep its last {INTERVAL_RECENT} absolute errors at each horizon, and use the largest that leaves 95% of them inside (the split-conformal rule), then scale it by a per-horizon factor fitted on forecasts made before 2010. It needs no assumption about the error distribution and includes the model's own estimation error, but the past errors overlap, so its coverage is measured (shown on the interval), not guaranteed. Baseline: next year equals the last observed value.</>
@@ -329,6 +367,8 @@ export function PredictionsPanel({ iso2 }: { iso2?: string } = {}) {
       {c.status === 'error' && <div className="viz-note" role="status">Could not reach the World Bank ({c.error}). <button className="cy-btn" onClick={c.retry}><RefreshCw size={11} /> Retry</button></div>}
 
       {c.data && TARGETS.map(t => <Section key={t.id} target={t} series={pointsOf(c.data, t.id)} period={period} country={current ? { iso2: current.iso2, iso3: current.iso3 } : null} />)}
+
+      {!embedded && <RecordFile />}
 
       <p className="viz-foot">
         Each headline model was picked by a backtest across every World Bank economy, and every card also backtests AR(2) against

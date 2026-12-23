@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Builds src/data/trade-profiles.json — the figures behind the trade profiles
- * in src/services/tradeStats.ts.
+ * in src/services/tradeStats.ts, and src/data/trade-partners.json (all partners
+ * above 0.1%, for the shock exposure traces).
  *
  * Sources (all free and keyless):
  *  - UN Comtrade public preview API (https://comtradeapi.un.org/public/v1/preview)
@@ -24,6 +25,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const OUT = 'src/data/trade-profiles.json'
+// every partner with at least MIN_SHARE % of a reporter's exports / imports, and the fuels chapter's exact share: what
+// the shock exposure traces run on (src/services/tradePartners.ts). Kept apart so the profiles stay small.
+const OUT_PARTNERS = 'src/data/trade-partners.json'
+const MIN_SHARE = 0.1
+// the public preview returns at most this many rows per call and does not say when it cut some off
+const PREVIEW_CAP = 500
 const CT = 'https://comtradeapi.un.org/public/v1/preview/C/A/HS'
 const CT_REF = 'https://comtradeapi.un.org/files/v1/app/reference'
 const WB = 'https://api.worldbank.org/v2'
@@ -86,6 +93,16 @@ async function getJson(url, attempt = 0) {
 // hourly call quota can resume without spending calls again.
 const CACHE = join(tmpdir(), 'comtrade-preview-cache')
 
+class CapError extends Error {}
+
+/** One flow per call when both together hit the preview's row cap; fails rather than keep a cut-off list. */
+async function bothFlows(params) {
+  try { return await comtrade({ ...params, flowCode: 'X,M' }) } catch (e) {
+    if (!(e instanceof CapError)) throw e
+    return [...await comtrade({ ...params, flowCode: 'X' }), ...await comtrade({ ...params, flowCode: 'M' })]
+  }
+}
+
 async function comtrade(params) {
   const url = `${CT}?${new URLSearchParams(params)}`
   const file = join(CACHE, createHash('sha1').update(url).digest('hex') + '.json')
@@ -107,12 +124,15 @@ async function comtrade(params) {
       }
       if (res.status === 429 || res.status >= 500) { await sleep(5000); continue }
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`)
-      json = await res.json()
+      // the body can stall after the headers arrived: ask again rather than lose the run
+      json = await res.json().catch(() => null)
+      if (!json) { await sleep(5000); continue }
       await mkdir(CACHE, { recursive: true })
       await writeFile(file, JSON.stringify(json))
       break
     }
   }
+  if ((json.data ?? []).length >= PREVIEW_CAP) throw new CapError(url)
   // Keep only the plain totals: no second partner, all transport modes, all customs procedures
   return (json.data ?? []).filter(r => r.partner2Code === 0 && r.motCode === 0 && r.customsCode === 'C00')
 }
@@ -173,14 +193,15 @@ const [tradeToGDP, currentAccount, countryMeta] = await Promise.all([
 const income = Object.fromEntries((countryMeta[1] ?? []).map(c => [c.iso2Code, INCOME[c.incomeLevel?.id]]))
 
 const profiles = {}
+const partners = {}
 for (const iso2 of REPORTERS) {
   const code = reporterCode.get(iso2)
   if (code == null) { console.warn(`skip ${iso2}: not a Comtrade reporter`); continue }
   const totals = await latestYear(code)
   if (!totals) { console.warn(`skip ${iso2}: no reported totals ${YEARS.at(-1)}–${YEARS[0]}`); continue }
   const { year, exports, imports } = totals
-  const byPartner = await comtrade({ reporterCode: code, period: year, cmdCode: 'TOTAL', flowCode: 'X,M' })
-  const byChapter = await comtrade({ reporterCode: code, period: year, partnerCode: 0, cmdCode: 'AG2', flowCode: 'X,M' })
+  const byPartner = await bothFlows({ reporterCode: code, period: year, cmdCode: 'TOTAL', partner2Code: 0, motCode: 0, customsCode: 'C00' })
+  const byChapter = await bothFlows({ reporterCode: code, period: year, partnerCode: 0, cmdCode: 'AG2', partner2Code: 0, motCode: 0, customsCode: 'C00' })
   const partner = r => (partnerName.has(r.partnerCode) ? r.partnerCode : null)
   const chapter = r => (HS_SHORT[r.cmdCode] ? r.cmdCode : null)
   profiles[iso2] = {
@@ -197,7 +218,17 @@ for (const iso2 of REPORTERS) {
     currentAccount: currentAccount[iso2] ?? null,
     incomeGroup: income[iso2] ?? null,
   }
-  console.log(`${iso2}: ${year}`)
+  const share = (flow, total) => byPartner
+    .filter(r => r.flowCode === flow && partner(r) != null)
+    .map(r => [partnerName.get(r.partnerCode), Math.round((r.primaryValue / total) * 10000) / 100])
+    .filter(([, pct]) => pct >= MIN_SHARE)
+    .sort((a, b) => b[1] - a[1])
+  const fuels = (flow, total) => {
+    const r = byChapter.find(x => x.flowCode === flow && x.cmdCode === '27')
+    return Math.round(((r?.primaryValue ?? 0) / total) * 10000) / 100
+  }
+  partners[iso2] = { year, exports: share('X', exports), imports: share('M', imports), fuelExports: fuels('X', exports), fuelImports: fuels('M', imports) }
+  console.log(`${iso2}: ${year}, ${partners[iso2].exports.length} buyers, ${partners[iso2].imports.length} suppliers`)
 }
 
 const out = {
@@ -211,3 +242,7 @@ const out = {
 await mkdir('src/data', { recursive: true })
 await writeFile(OUT, JSON.stringify(out, null, 2) + '\n')
 console.log(`wrote ${OUT}: ${Object.keys(profiles).length} profiles`)
+
+const byLine = Object.entries(partners).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')
+await writeFile(OUT_PARTNERS, `{\n  "source": "UN Comtrade (reporter data, HS)",\n  "retrieved": "${out.retrieved}",\n  "minShare": ${MIN_SHARE},\n  "reporters": {\n${byLine}\n  }\n}\n`)
+console.log(`wrote ${OUT_PARTNERS}`)

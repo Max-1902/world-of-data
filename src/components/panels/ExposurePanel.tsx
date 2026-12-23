@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Map as MapIcon } from 'lucide-react'
-import { TRADE_PROFILES } from '../../services/tradeStats'
+import { EXPOSURE_PROFILES } from '../../services/tradePartners'
+import { MAX_SCENARIOS, loadScenarios, scenarioId, storeScenarios, type Scenario } from '../../services/scenarios'
 import { CHOKEPOINTS, EIA_CHOKEPOINTS_SOURCE } from '../../services/chokepoints'
 import { countryAnalytics, showDerivedOnMap, sliceOf } from '../../services/countryAnalytics'
 import { ISO2_TO_ISO3, ISO3_TO_ISO2 } from '../../services/economies'
@@ -12,6 +13,7 @@ import { useOpenMap } from '../OpenMapContext'
 import { EvidenceTag, SourceLine, StatusLabel } from '../DataLabels'
 import { Method } from './countryLookup/shared'
 import type { MapLinkProps } from './countryDataShared'
+import { ScenarioCompare, scenarioShock } from './ScenarioCompare'
 
 const GDP_ID = 'NY.GDP.MKTP.CD'
 type Kind = Shock['kind']
@@ -21,8 +23,8 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'oil', label: 'Oil chokepoint' },
 ]
 const OIL_CHOKEPOINTS = CHOKEPOINTS.filter(c => c.oilFlowMbd != null)
-const PARTNERS = partnerNames(TRADE_PROFILES)
-const YEAR_OF = new Map(TRADE_PROFILES.map(p => [p.iso2, String(p.year)]))
+const PARTNERS = partnerNames(EXPOSURE_PROFILES)
+const YEAR_OF = new Map(EXPOSURE_PROFILES.map(p => [p.iso2, String(p.year)]))
 const EXPORTS_ID = 'NE.EXP.GNFS.CD'
 
 /** The statistical inputs of a sized demand scenario, loaded only when one is asked for. */
@@ -68,7 +70,7 @@ function Row({ r, rank, open, onToggle, oil, growth }: { r: ExposureRow; rank: n
       <tr className={`ex-row ${open ? 'open' : ''}`} onClick={onToggle} aria-expanded={open}>
         <td>{rank}</td>
         <th scope="row">{open ? '▾' : '▸'} {r.name}</th>
-        <td>{oil && r.net ? fmtRange(r.net.lo, r.net.hi) : fmtRange(r.lo, r.hi)}{r.bounded && <span className="ex-bound" title="A share outside the top-6 lists is only known to be below the smallest listed one"> range</span>}</td>
+        <td>{oil && r.net ? fmtRange(r.net.lo, r.net.hi) : fmtRange(r.lo, r.hi)}{r.bounded && <span className="ex-bound" title="This partner is below the reported cut-off, so its share is only known to be smaller than that"> range</span>}</td>
         {oil && <td className={r.direction === 'loss' ? 'ex-loss' : r.direction === 'gain' ? 'ex-gain' : ''}>{r.direction === 'loss' ? 'Net importer' : r.direction === 'gain' ? 'Net exporter' : 'Unclear'}</td>}
         <td>{r.effect ? fmtRange(r.effect.lo, r.effect.hi) : '—'}</td>
         {growth && <td title={r.growth ? `range ${ppText(r.growth.lo)} to ${ppText(r.growth.hi)}` : undefined}>{r.growth ? <>{ppText(r.growth.mid)}{r.growth.crossesZero && <span className="ex-bound"> n.s.</span>}</> : '—'}</td>}
@@ -104,10 +106,20 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
     return { kind, partner, sizePct: s }
   }, [kind, partner, chokeId, size, sizeNum])
 
+  const [saved, setSaved] = useState<Scenario[]>(loadScenarios)
+  const [saveError, setSaveError] = useState(false)
+  const current: Omit<Scenario, 'id'> = { kind, target: kind === 'oil' ? chokeId : partner, ...(size.trim() && Number.isFinite(sizeNum) && sizeNum !== 0 ? { size: sizeNum } : {}) }
+  const isSaved = saved.some(s => s.id === scenarioId(current))
+  function keep(list: Scenario[]) { setSaved(list); setSaveError(!storeScenarios(list)) }
+  function openScenario(s: Scenario) {
+    setKind(s.kind); setSize(s.size === undefined ? '' : String(s.size)); setOpenRow(null)
+    if (s.kind === 'oil') setChokeId(s.target); else setPartner(s.target)
+  }
+
   const wantsGrowth = !!shock && shock.kind === 'demand' && !!shock.sizePct && shock.sizePct > 0
   const macro = useMacro(wantsGrowth)
   const res: ExposureResult | null = useMemo(
-    () => (shock && gdpSlice.status === 'ready' ? traceExposure(shock, TRADE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE, macro.macro) : null),
+    () => (shock && gdpSlice.status === 'ready' ? traceExposure(shock, EXPOSURE_PROFILES, gdp, EIA_CHOKEPOINTS_SOURCE, macro.macro) : null),
     [shock, gdp, gdpSlice.status, macro.macro],
   )
   const growthCol = wantsGrowth && macro.status === 'ready'
@@ -151,6 +163,13 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
         </label>
       </div>
 
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button className="cy-btn" disabled={isSaved || saved.length >= MAX_SCENARIOS || !scenarioShock(current) || (kind !== 'oil' && sizeNum < 0)}
+          onClick={() => keep([...saved, { id: scenarioId(current), ...current }])}>{isSaved ? 'Scenario saved' : 'Save scenario to compare'}</button>
+        {saved.length >= MAX_SCENARIOS && !isSaved && <span className="viz-foot">{MAX_SCENARIOS} saved is the limit; delete one first.</span>}
+        {saveError && <StatusLabel status="error">The browser could not store this, so it is lost on reload.</StatusLabel>}
+      </div>
+
       {gdpSlice.status === 'error' && <StatusLabel status="error">World Bank GDP could not be loaded{gdpSlice.error ? ` (${gdpSlice.error})` : ''}, so nothing can be scaled to GDP.</StatusLabel>}
       {(gdpSlice.status === 'idle' || gdpSlice.status === 'loading') && <StatusLabel status="loading">World Bank GDP…</StatusLabel>}
 
@@ -188,7 +207,7 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
             </table>
           </div>
           <div className="viz-foot">
-            Click an economy for its full path. {res.rows.length} of the {TRADE_PROFILES.length} economies with UN Comtrade profiles ranked
+            Click an economy for its full path. {res.rows.length} of the {EXPOSURE_PROFILES.length} economies with UN Comtrade profiles ranked
             {res.skipped.length > 0 && <> ({res.skipped.length} skipped: {res.skipped.map(s => s.name).join(', ')}, no GDP figure)</>}; every other economy is not covered.
           </div>
           <Method caveats={<ul className="ex-caveats">{res.caveats.map(c => <li key={c}>{c}</li>)}</ul>}>
@@ -200,6 +219,7 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
           </Method>
         </section>
       )}
+      {gdpSlice.status === 'ready' && <ScenarioCompare scenarios={saved} gdp={gdp} onLoad={openScenario} onRemove={id => keep(saved.filter(s => s.id !== id))} />}
     </div>
   )
 }

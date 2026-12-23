@@ -426,7 +426,7 @@ DASHBOARD LAYERS (what the map can show — their data is NOT in this context un
   Earthquakes (USGS), wildfire hotspots (NASA FIRMS), disaster alerts (GDACS)
   Military bases & nuclear facilities (curated, not individually re-verified)
   Energy infrastructure (curated dams/LNG/refineries; WRI power plants, 2021 vintage, no operating status)
-  Airspace low-traffic heuristic (hand-drawn FIR boxes vs hand-set references; not NOTAMs, not closures)
+  Airspace low-traffic heuristic (hand-drawn FIR boxes vs measured hourly baselines; not NOTAMs, not closures)
   ${resourceCapabilitySummary()}
 ===================================================`
 }

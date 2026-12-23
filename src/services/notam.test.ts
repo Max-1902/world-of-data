@@ -1,160 +1,105 @@
 import { describe, it, expect } from 'vitest'
-import { analyzeAirspace, localSolarHour, FIR_REGIONS, MIN_GLOBAL_FLIGHTS } from './notam'
+import { AIRSPACE_BASELINE, FIR_REGIONS, MIN_GLOBAL_FLIGHTS, analyzeAirspace, baselineProgress } from './notam'
+import { MIN_DAYS, type AirspaceBaseline, type HourBaseline } from '../utils/airspaceBaseline'
 
-// 09:00 UTC: local daytime for Tehran (lng 53.7 → ~12:35 solar)
 const NOW = Date.UTC(2026, 9, 15, 9, 0)
 const tehran = FIR_REGIONS.find(f => f.icao === 'OIIX')!
 const at = (n: number, lat: number, lng: number) => Array.from({ length: n }, () => ({ latitude: lat, longitude: lng }))
 /** A healthy global feed: enough aircraft parked in the South Pacific, outside every FIR box. */
 const background = at(MIN_GLOBAL_FLIGHTS, -60, -150)
-const forTehran = (n: number, now = NOW) => {
-  const { alerts, statuses } = analyzeAirspace([...background, ...at(n, 32, 53)], now)
+/** Tehran measured at 09:00 UTC only. */
+const measured = (cell: HourBaseline | null): AirspaceBaseline => ({
+  source: 't', from: '2026-10-01T00', to: '2026-10-14T23', samples: 300,
+  firs: { OIIX: Array.from({ length: 24 }, (_, h) => (h === 9 ? cell : null)) },
+})
+const usual = measured([20, 30, 18])
+const forTehran = (n: number, base = usual, now = NOW) => {
+  const { alerts, statuses } = analyzeAirspace([...background, ...at(n, 32, 53)], now, base)
   return { alert: alerts.find(a => a.icao === 'OIIX'), status: statuses.find(s => s.icao === 'OIIX')! }
 }
 
-describe('analyzeAirspace: coverage artefacts are not airspace events', () => {
-  it('an empty flight feed is "no data" for every FIR, with no alerts (regression: it read as 29 closures)', () => {
-    const { alerts, statuses, feedOk } = analyzeAirspace([], NOW)
-    expect(feedOk).toBe(false)
-    expect(alerts).toEqual([])
-    expect(statuses.every(s => s.status === 'no_data')).toBe(true)
+describe('analyzeAirspace: what is not an airspace event', () => {
+  it('an empty or partial flight feed is "no data" for every FIR, with no alerts (regression: it read as 29 closures)', () => {
+    for (const feed of [[], at(MIN_GLOBAL_FLIGHTS - 1, -60, -150)]) {
+      const { alerts, statuses, feedOk } = analyzeAirspace(feed, NOW, usual)
+      expect(feedOk).toBe(false)
+      expect(alerts).toEqual([])
+      expect(statuses.every(s => s.status === 'no_data')).toBe(true)
+    }
   })
-
-  it('a partial feed is also "no data"', () => {
-    const { alerts, statuses } = analyzeAirspace(at(MIN_GLOBAL_FLIGHTS - 1, -60, -150), NOW)
-    expect(alerts).toEqual([])
-    expect(statuses.every(s => s.status === 'no_data')).toBe(true)
+  it('assesses nothing without a measured baseline, and says how far the measuring has got', () => {
+    const none = forTehran(0, measured(null))
+    expect(none.status).toMatchObject({ status: 'not_assessed', baseline: null })
+    expect(none.alert).toBeUndefined()
+    const few = forTehran(0, measured([MIN_DAYS - 1, 30, 18]))
+    expect(few.status.status).toBe('not_assessed')
+    expect(few.status.reason).toContain(`${MIN_DAYS - 1} of ${MIN_DAYS} days recorded at 09:00 UTC`)
   })
-
-  it('raises no alert at local night, whatever the count', () => {
-    const night = Date.UTC(2026, 9, 15, 23, 0) // Tehran ~02:35 solar
-    const { alert, status } = forTehran(0, night)
-    expect(alert).toBeUndefined()
+  it('uses the baseline of the current UTC hour only', () => {
+    expect(forTehran(0, usual, NOW + 3_600_000).status.status).toBe('not_assessed')
+  })
+  it('does not compare where there is hardly any traffic to begin with', () => {
+    const { alert, status } = forTehran(0, measured([20, 3, 0]))
     expect(status.status).toBe('not_assessed')
-    expect(status.reason).toMatch(/night/)
-  })
-
-  it('never raises a CRITICAL alert or says "closed" while no FIR has verified receiver coverage', () => {
-    expect(FIR_REGIONS.some(f => f.coverageVerified)).toBe(false)
-    for (let h = 0; h < 24; h++) {
-      const { alerts, statuses } = analyzeAirspace(background, Date.UTC(2026, 9, 15, h))
-      expect(alerts.every(a => a.severity !== 'critical')).toBe(true)
-      expect(alerts.every(a => !/closed|closure/i.test(a.message))).toBe(true)
-      expect(alerts.every(a => /unverified/i.test(a.message))).toBe(true)
-      expect(statuses.every(s => s.reason.length > 0)).toBe(true)
-    }
-  })
-
-  it('every alert is for a FIR assessed in local daytime', () => {
-    for (let h = 0; h < 24; h++) {
-      const now = Date.UTC(2026, 9, 15, h)
-      for (const a of analyzeAirspace(background, now).alerts) {
-        expect(localSolarHour(now, a.lng)).toBeGreaterThanOrEqual(6)
-      }
-    }
+    expect(alert).toBeUndefined()
   })
 })
 
 describe('analyzeAirspace: thresholds', () => {
   it('reports a status for every FIR', () => {
-    const { statuses } = analyzeAirspace(background, NOW)
-    expect(statuses.map(s => s.icao)).toEqual(FIR_REGIONS.map(f => f.icao))
+    expect(analyzeAirspace(background, NOW, usual).statuses.map(s => s.icao)).toEqual(FIR_REGIONS.map(f => f.icao))
   })
-
-  it('is normal, with no alert, when traffic is at the reference', () => {
-    const { alert, status } = forTehran(tehran.baseline)
-    expect(status.status).toBe('normal')
-    expect(status.liveCount).toBe(tehran.baseline)
-    expect(alert).toBeUndefined()
+  it('is normal at or above the median, and at a drop under 50%', () => {
+    for (const n of [200, 30, 17]) expect(forTehran(n).status.status).toBe('normal')
   })
-
-  it('is normal at a 47% drop and low from a 50% drop', () => {
-    // reference 30: 16 planes = 47% drop, 15 planes = 50% drop
-    expect(forTehran(16).status.status).toBe('normal')
-    const { alert, status } = forTehran(15)
-    expect(status.status).toBe('low')
-    expect(alert).toMatchObject({ severity: 'info', type: 'LOW_TRAFFIC', dropPct: 50, liveCount: 15, baseline: 30 })
+  it('is low from a 50% drop and very low from 85%, never critical, never "closed"', () => {
+    const low = forTehran(15).alert!
+    expect(low).toMatchObject({ severity: 'info', type: 'LOW_TRAFFIC', dropPct: 50, liveCount: 15, baseline: 30, detectedAt: NOW, id: `OIIX-${NOW}` })
+    const very = forTehran(4).alert!
+    expect(very).toMatchObject({ severity: 'warning', type: 'VERY_LOW_TRAFFIC', dropPct: 87 })
+    for (const a of [low, very]) { expect(a.message).toMatch(/unverified/i); expect(a.message).not.toMatch(/closed|closure/i) }
   })
-
-  it('is very low, as a warning, from an 85% drop', () => {
-    // reference 30: 5 planes = 83% drop (low); 4 planes = 87% drop (very low)
-    expect(forTehran(5).status.status).toBe('low')
-    const { alert, status } = forTehran(4)
-    expect(status.status).toBe('very_low')
-    expect(alert).toMatchObject({ severity: 'warning', type: 'VERY_LOW_TRAFFIC', dropPct: 87 })
+  it('is normal when a count this low has been recorded at this hour before', () => {
+    expect(forTehran(4, measured([20, 30, 4])).status.status).toBe('normal')
+    expect(forTehran(3, measured([20, 30, 4])).status.status).toBe('very_low')
   })
-
-  it('treats traffic above the reference as normal (negative drop)', () => {
-    const { alert, status } = forTehran(200)
-    expect(status.status).toBe('normal')
-    expect(alert).toBeUndefined()
-  })
-
-  it('stamps alerts with the provided time and a deterministic id', () => {
-    const { alert } = forTehran(0)
-    expect(alert!.detectedAt).toBe(NOW)
-    expect(alert!.id).toBe(`OIIX-${NOW}`)
-  })
-
-  it('only counts aircraft inside the FIR bounding box (inclusive) and ignores null positions', () => {
-    const edge = [
+  it('only counts aircraft inside the box (inclusive) and ignores null positions', () => {
+    const { statuses } = analyzeAirspace([
       ...background,
-      { latitude: tehran.minLat, longitude: tehran.minLng },
-      { latitude: tehran.maxLat, longitude: tehran.maxLng },
-      { latitude: tehran.maxLat + 0.01, longitude: tehran.maxLng },
-      { latitude: null, longitude: 50 },
-      { latitude: 30, longitude: null },
-    ]
-    const { statuses } = analyzeAirspace(edge, NOW)
+      { latitude: tehran.minLat, longitude: tehran.minLng }, { latitude: tehran.maxLat, longitude: tehran.maxLng },
+      { latitude: tehran.maxLat + 0.01, longitude: tehran.maxLng }, { latitude: null, longitude: 50 }, { latitude: 30, longitude: null },
+    ], NOW, usual)
     expect(statuses.find(s => s.icao === 'OIIX')!.liveCount).toBe(2)
   })
-
   it('sorts alerts by severity, then by larger drop', () => {
-    const rank = { critical: 0, warning: 1, info: 2 }
-    const { alerts } = analyzeAirspace([...background, ...at(15, 32, 53)], NOW)
-    expect(alerts.length).toBeGreaterThan(1)
-    for (let i = 1; i < alerts.length; i++) {
-      const [a, b] = [alerts[i - 1], alerts[i]]
-      expect(rank[a.severity]).toBeLessThanOrEqual(rank[b.severity])
-      if (a.severity === b.severity) expect(a.dropPct).toBeGreaterThanOrEqual(b.dropPct)
-    }
-  })
-
-  it('a zero or tiny reference is "not assessed", never an alert', () => {
-    const tiny = FIR_REGIONS.filter(f => f.baseline < 3)
-    expect(tiny.length).toBeGreaterThan(0)
-    const { alerts, statuses } = analyzeAirspace(background, NOW)
-    for (const f of tiny) {
-      expect(statuses.find(s => s.icao === f.icao)!.status).toBe('not_assessed')
-      expect(alerts.find(a => a.icao === f.icao)).toBeUndefined()
-    }
+    const all: AirspaceBaseline = { ...usual, firs: Object.fromEntries(FIR_REGIONS.map(f => [f.icao, Array.from({ length: 24 }, () => [20, 30, 25] as HourBaseline)])) }
+    const { alerts } = analyzeAirspace([...background, ...at(12, 32, 53)], NOW, all)
+    expect(alerts.length).toBe(FIR_REGIONS.length)
+    // the Tehran point also lies in overlapping boxes, so a few FIRs are "low" and the rest "very low"
+    const firstInfo = alerts.findIndex(a => a.severity === 'info')
+    expect(firstInfo).toBeGreaterThan(0)
+    expect(alerts.slice(firstInfo).every(a => a.severity === 'info')).toBe(true)
+    expect(alerts.find(a => a.icao === 'OIIX')?.severity).toBe('info')
+    for (const part of [alerts.slice(0, firstInfo), alerts.slice(firstInfo)]) expect(part.map(a => a.dropPct)).toEqual(part.map(a => a.dropPct).sort((x, y) => y - x))
   })
 })
 
-describe('localSolarHour', () => {
-  it('shifts UTC by one hour per 15° and wraps', () => {
-    expect(localSolarHour(Date.UTC(2026, 0, 1, 12), 0)).toBe(12)
-    expect(localSolarHour(Date.UTC(2026, 0, 1, 12), 90)).toBe(18)
-    expect(localSolarHour(Date.UTC(2026, 0, 1, 2), -45)).toBe(23)
+describe('the committed baseline and FIR data', () => {
+  it('covers only known FIRs, 24 hours each, with consistent figures', () => {
+    const known = new Set(FIR_REGIONS.map(f => f.icao))
+    for (const [icao, hours] of Object.entries(AIRSPACE_BASELINE.firs)) {
+      expect(known.has(icao), icao).toBe(true)
+      expect(hours, icao).toHaveLength(24)
+      for (const h of hours) if (h) { expect(h[0]).toBeGreaterThan(0); expect(h[2]).toBeLessThanOrEqual(h[1]) }
+    }
+    expect(baselineProgress(AIRSPACE_BASELINE).length).toBeGreaterThan(0)
+    expect(baselineProgress({ ...usual, samples: 0, from: null, to: null, firs: {} })).toMatch(/No baseline recorded yet/)
   })
-})
-
-describe('FIR_REGIONS data', () => {
-  it('has unique ICAO codes and well-formed, non-inverted bounding boxes', () => {
+  it('has unique ICAO codes, non-inverted boxes and markers inside them', () => {
     expect(new Set(FIR_REGIONS.map(f => f.icao)).size).toBe(FIR_REGIONS.length)
     for (const f of FIR_REGIONS) {
       expect(f.icao, f.name).toMatch(/^[A-Z]{4}$/)
-      expect(f.minLat, f.name).toBeLessThan(f.maxLat)
-      expect(f.minLng, f.name).toBeLessThan(f.maxLng)
-      expect(f.baseline, f.name).toBeGreaterThanOrEqual(0) // 0 = airspace already closed (e.g. Kyiv)
-    }
-  })
-  it('places each marker inside its own bounding box', () => {
-    for (const f of FIR_REGIONS) {
-      expect(f.lat, f.name).toBeGreaterThanOrEqual(f.minLat)
-      expect(f.lat, f.name).toBeLessThanOrEqual(f.maxLat)
-      expect(f.lng, f.name).toBeGreaterThanOrEqual(f.minLng)
-      expect(f.lng, f.name).toBeLessThanOrEqual(f.maxLng)
+      expect(f.lat > f.minLat && f.lat < f.maxLat && f.lng > f.minLng && f.lng < f.maxLng, f.name).toBe(true)
     }
   })
 })

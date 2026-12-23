@@ -40,9 +40,11 @@ export function HeatmapChart({ matrix, unit, fmtCol, onRowClick, ariaLabel }: {
         return cell ? chartTooltip(cell.row, [{ value: (cell.raw ?? 0).toLocaleString(), label: `${unit} · ${fmtCol(cell.column ?? matrix.cols[0])}`, color: sequentialColor(Math.sqrt((cell.raw ?? 0) / (matrix.max || 1))) }]) : ''
       },
     },
+    // ECharts refuses to draw a grid heatmap without a visualMap; every cell opts out of it and keeps its own colour
+    visualMap: { show: false, min: 0, max: matrix.max || 1, seriesIndex: 0 },
     series: [{
       type: 'heatmap', data: matrix.cells.flatMap((row, rowIndex) => row.map((value, colIndex) => ({
-        value: [colIndex, rowIndex, value], row: matrix.rows[rowIndex], column: matrix.cols[colIndex], raw: value,
+        value: [colIndex, rowIndex, value], row: matrix.rows[rowIndex], column: matrix.cols[colIndex], raw: value, visualMap: false,
         itemStyle: { color: value > 0 ? sequentialColor(Math.sqrt(value / (matrix.max || 1))) : palette.surface2, borderColor: palette.surface, borderWidth: 1, borderRadius: 2 },
       }))),
       emphasis: { itemStyle: { borderColor: palette.text, borderWidth: 1.5, shadowBlur: 8, shadowColor: `${palette.accent}40` } },
