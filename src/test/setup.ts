@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
-// jsdom has no canvas, so the real chart engine crashes there, sometimes after the test that rendered it has finished
-// (seen as random CI failures). Tests assert on the options passed to ChartCanvas, never on drawn pixels.
-vi.mock('../components/charts/echartsRuntime', () => ({
-  createChart: () => ({ setOption: () => {}, resize: () => {}, on: () => {}, off: () => {}, dispose: () => {} }),
-}))
+// How long findBy*/waitFor keep looking. The default of 1 s is shorter than a slow lazy import on a busy machine, and a
+// longer testTimeout does not extend it, so the Mac updater failed good commits.
+configure({ asyncUtilTimeout: 8_000 })
 
 // Hermetic by default: any test that forgets to mock `fetch` fails loudly instead of
 // silently hitting a live API (flaky, slow, rate-limited, and against the free-tier-only rule).
