@@ -50,7 +50,8 @@ export function resolveChartColor(color: string, palette: ChartPalette): string 
 export function chartBase(p: ChartPalette): EChartsOption {
   return {
     animationDuration: 240,
-    animationDurationUpdate: 150,
+    animationDurationUpdate: 450,
+    animationEasingUpdate: 'cubicInOut',
     animationEasing: 'cubicOut',
     textStyle: { fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif', color: p.muted },
     grid: { left: 44, right: 16, top: 14, bottom: 26, containLabel: false },
@@ -95,6 +96,20 @@ export function optionSignature(option: EChartsOption): string {
   return JSON.stringify(option, (_key, value: unknown) => typeof value === 'function' ? `fn:${String(value)}` : value)
 }
 
+const COMPONENT_ARRAYS = new Set(['series', 'xAxis', 'yAxis', 'grid', 'dataZoom', 'visualMap'])
+
+/**
+ * The option's shape with every value left out: which keys exist, and how many series/axes there are.
+ * Two options with the same shape can be merged into one another and leave nothing stale behind, because
+ * every key the old option set is set again by the new one; ECharts then animates from old values to new.
+ * Nested data arrays are replaced wholesale on merge, so only their presence counts, not their length.
+ */
+export function optionShape(option: unknown, key = ''): string {
+  if (Array.isArray(option)) return COMPONENT_ARRAYS.has(key) ? `[${option.map(item => optionShape(item)).join(',')}]` : '[]'
+  if (option && typeof option === 'object') return `{${Object.keys(option).filter(k => (option as Record<string, unknown>)[k] !== undefined).sort().map(k => `${k}:${optionShape((option as Record<string, unknown>)[k], k)}`).join(',')}}`
+  return option === null ? 'null' : typeof option === 'function' ? 'fn' : '·'
+}
+
 export interface ChartClickEvent {
   componentType?: string
   seriesType?: string
@@ -118,6 +133,7 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
   const onClickRef = useRef(onClick)
   const optionRef = useRef(option)
   const signatureRef = useRef<string | null>(null)
+  const shapeRef = useRef<string | null>(null)
   onClickRef.current = onClick
   optionRef.current = option
 
@@ -137,11 +153,15 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
       instance.current = chart
       chart.setOption({ ...optionRef.current, animation: !reducedMotion }, { notMerge: true, lazyUpdate: true })
       signatureRef.current = optionSignature(optionRef.current)
+      shapeRef.current = optionShape(optionRef.current)
       const Resize = ownerWindow.ResizeObserver ?? (typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver)
-      resize = Resize ? new Resize(() => chart?.resize()) : null
+      // Pass the measured size: a chart created with a fixed width keeps it on a bare resize(), so it
+      // would never follow its container again (it overflowed its card after a layout change).
+      const fit = () => { if (element.clientWidth > 0 && element.clientHeight > 0) chart?.resize({ width: element.clientWidth, height: element.clientHeight }) }
+      resize = Resize ? new Resize(fit) : null
       resize?.observe(element)
       if (!resize) {
-        handleWindowResize = () => chart?.resize()
+        handleWindowResize = fit
         ownerWindow.addEventListener('resize', handleWindowResize)
       }
       chart.on('click', handleClick)
@@ -155,6 +175,7 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
       if (instance.current === chart) {
         instance.current = null
         signatureRef.current = null
+        shapeRef.current = null
       }
     }
     // The container instance has a separate option effect below so listeners stay stable across data changes.
@@ -167,12 +188,19 @@ export function ChartCanvas({ option, height, ariaLabel, onClick, className = ''
     const reducedMotion = ownerWindow.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const signature = optionSignature(option)
     if (signature === signatureRef.current) {
-      // Same values: merge in place so fresh formatter closures apply, without tearing the chart down.
-      chart.setOption({ ...option, animation: false }, { lazyUpdate: true, silent: true })
+      // Same values: merge in place so fresh formatter closures apply, without tearing the chart down. Leave
+      // `animation` as it is: this often lands in the same frame as a real update, and switching it off here
+      // would cancel that update's transition. Merging identical values moves nothing either way.
+      chart.setOption(option, { lazyUpdate: true, silent: true })
       return
     }
     signatureRef.current = signature
-    chart.setOption({ ...option, animation: !reducedMotion }, { notMerge: true, lazyUpdate: true })
+    const shape = optionShape(option)
+    // Same shape, new values (another country, another indicator): merge, so the lines and bars move to their new
+    // positions. A different shape (a series added or dropped, a key removed) is rebuilt, so nothing old lingers.
+    const morph = shape === shapeRef.current
+    shapeRef.current = shape
+    chart.setOption({ ...option, animation: !reducedMotion }, morph ? { lazyUpdate: true } : { notMerge: true, lazyUpdate: true })
   }, [option, element])
 
   return <div ref={setElement} className={`chart-canvas ${className}`} style={{ width: '100%', height }} role="img" aria-label={ariaLabel} />

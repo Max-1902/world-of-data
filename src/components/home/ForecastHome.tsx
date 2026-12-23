@@ -40,6 +40,15 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
   const ok = h.result?.kind === 'ok' ? h.result : null
   const weoReady = h.weo !== 'loading' && h.weo !== null ? h.weo : null
 
+  // While the next country loads, keep the last country's chart on screen (dimmed, under its own name) so the chart
+  // can animate to the new figures instead of unmounting and drawing in again. An error or a too-short series clears it.
+  const [held, setHeld] = useState<{ ok: HomeForecast; points: { x: number; y: number }[]; name: string } | null>(null)
+  const pending = !h.result && h.seriesStatus !== 'error' && !h.listFailed
+  if (ok && (held?.ok !== ok || held.points !== h.points || held.name !== name)) setHeld({ ok, points: h.points, name })
+  if (!ok && !pending && held) setHeld(null)
+  const detail = ok ? { ok, points: h.points, name } : pending ? held : null
+  const detailStale = !ok && !!detail
+
   const [query, setQuery] = useState('')
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -51,13 +60,14 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
   // remember what the card showed (same record the Predictions panel writes), so "what changed" works from either place
   const [memory, setMemory] = useState<{ previous: ForecastRecord | null; since: string; now: ForecastRecord } | null>(null)
   useEffect(() => {
-    if (!ok || !h.country) { setMemory(null); return }
+    // while the next country loads, the held detail keeps the last country's "what changed" with it
+    if (!ok || !h.country) { if (!pending) setMemory(null); return }
     const rec = makeRecord({
       key: `${h.country.iso2}|${FLAGSHIP_SERIES}`, issued: today(), model: ok.headline, series: h.points, points: ok.forecast.points,
       imf: weoReady ? { vintage: weoReady.vintage, points: ok.imf } : null,
     })
     setMemory({ ...remember(rec), now: rec })
-  }, [ok, h.country, h.points, weoReady])
+  }, [ok, h.country, h.points, weoReady, pending])
 
   const byIso3 = useMemo(() => new Map(h.countries.map(c => [c.iso3, c])), [h.countries])
 
@@ -112,14 +122,15 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
         </aside>
       </section>
 
-      {ok && (
-        <section id="outlook-detail" className="home-section fh-section" aria-label="Forecast detail">
+      {detail && (
+        <section id="outlook-detail" className={`home-section fh-section${detailStale ? ' is-stale' : ''}`} aria-label="Forecast detail" aria-busy={detailStale}>
+          {detailStale && <StatusLabel status="loading">{name}… still showing {detail.name}.</StatusLabel>}
           <ChartFrame
-            title={`${name}: real GDP growth, next ${FORECAST_HORIZON} years`}
-            subtitle={`${ok.headline === 'ar' ? 'AR(2) forecast' : '“No change” forecast'}${ok.imf.length ? ' · IMF projection' : ''}`}
-            table={forecastTable(ok, h.points, ok.imfVintage)}
-            footer={<p className="viz-verdict">{limits(ok, h.weo === null)}</p>}>
-            <ForecastChart f={ok} history={h.points} name={name} vintage={ok.imfVintage} />
+            title={`${detail.name}: real GDP growth, next ${FORECAST_HORIZON} years`}
+            subtitle={`${detail.ok.headline === 'ar' ? 'AR(2) forecast' : '“No change” forecast'}${detail.ok.imf.length ? ' · IMF projection' : ''}`}
+            table={forecastTable(detail.ok, detail.points, detail.ok.imfVintage)}
+            footer={<p className="viz-verdict">{limits(detail.ok, h.weo === null)}</p>}>
+            <ForecastChart f={detail.ok} history={detail.points} name={detail.name} vintage={detail.ok.imfVintage} />
           </ChartFrame>
 
           <div className="fh-cols">
@@ -127,7 +138,7 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
               <div className="fh-card">{memory ? <SinceBlock memory={memory} unit="%" /> : null}</div>
               <div className="fh-card">
                 <div className="pred-block-h">What it rests on</div>
-                <ul className="ex-path">{ok.basis.map((b, i) => <li key={i}><EvidenceTag kind={b.kind} /><div>{b.text}</div></li>)}</ul>
+                <ul className="ex-path">{detail.ok.basis.map((b, i) => <li key={i}><EvidenceTag kind={b.kind} /><div>{b.text}</div></li>)}</ul>
                 <p className="viz-verdict">These are the model’s inputs, not causes: it sees only this country’s own growth history.</p>
               </div>
             </div>

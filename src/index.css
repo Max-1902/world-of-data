@@ -1285,6 +1285,9 @@ body.pw-tearing, body.pw-tearing * { cursor: copy !important; }
 .fh-glance { position: relative; z-index: 3; align-self: center; padding: 12px; border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: color-mix(in srgb, var(--surface), transparent 12%); backdrop-filter: blur(14px); box-shadow: var(--shadow-md); }
 .fh-glance-body { display: flex; flex-direction: column; gap: 6px; }
 .fh-section { display: flex; flex-direction: column; gap: 12px; }
+.fh-section > .fh-cols, .fh-section > .viz-card { transition: opacity .2s ease; }
+/* the previous country's detail, held on screen while the next one loads so its chart can animate across */
+.fh-section.is-stale > .fh-cols, .fh-section.is-stale > .viz-card { opacity: .55; }
 .fh-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
 .fh-card .pred-block { margin-top: 0; padding-top: 0; border-top: 0; }
 
