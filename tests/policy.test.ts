@@ -130,7 +130,7 @@ describe('repo layout', () => {
 describe('data provenance', () => {
   // Hand-curated datasets (see DATA_PROVENANCE.md). Keep in sync: a dataset that is added, renamed
   // or removed without the provenance doc being updated fails here.
-  const CURATED = ['military', 'tradeStats', 'resources', 'oilgas', 'infrastructure', 'sanctions', 'ports', 'chokepoints', 'supplychain', 'unhcr', 'notam']
+  const CURATED = ['military', 'tradeStats', 'minerals', 'oilgas', 'infrastructure', 'sanctions', 'ports', 'chokepoints', 'supplychain', 'unhcr', 'notam']
   const doc = readFileSync(path.join(ROOT, 'DATA_PROVENANCE.md'), 'utf8')
 
   it.each(CURATED)('services/%s.ts exists and is documented in DATA_PROVENANCE.md', (name) => {
@@ -141,6 +141,15 @@ describe('data provenance', () => {
   it.each(CURATED)('services/%s.ts header does not claim to be complete or comprehensive', (name) => {
     const header = readFileSync(path.join(ROOT, 'src/services', `${name}.ts`), 'utf8').split('\n').slice(0, 20).join('\n')
     expect(header).not.toMatch(/\bcomplete\b|\bcomprehensive\b/i)
+  })
+})
+
+describe('BGS mineral statistics', () => {
+  // BGS's terms don't allow passing its tables on, so its figures are fetched live and never committed
+  it('no data file in the repo carries them', () => {
+    for (const dir of ['src/data', 'public/data']) for (const f of readdirSync(path.join(ROOT, dir))) {
+      if (f.endsWith('.json')) expect(readFileSync(path.join(ROOT, dir, f), 'utf8'), `${dir}/${f}`).not.toMatch(/bgs_commodity|British Geological Survey/)
+    }
   })
 })
 

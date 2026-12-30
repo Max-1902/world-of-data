@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   alerts: [] as unknown[], outages: [] as unknown[], radar: [] as unknown[], headlines: [] as unknown[],
 }))
 vi.mock('../../services/resources', async orig => ({ ...await orig<typeof import('../../services/resources')>(), fetchResourceRents: m.rents }))
+vi.mock('../../services/minerals', async orig => ({ ...await orig<typeof import('../../services/minerals')>(), fetchLatestMining: async () => null }))
 vi.mock('../../services/news', async orig => ({ ...await orig<typeof import('../../services/news')>(), fetchAllCrisisWatch: m.crisisWatch }))
 vi.mock('../../services/datacenters', () => ({ fetchDataCenters: m.dataCenters }))
 vi.mock('../../hooks/useDisasterAlerts', () => ({ useDisasterAlerts: () => ({ alerts: m.alerts, loading: false }) }))
@@ -30,8 +31,8 @@ beforeEach(() => {
 describe('TradeMore', () => {
   it('shows the sourced minerals, oil and gas, rents and ports held for the country', async () => {
     render(<TradeMore country="United States" iso2="US" />)
-    expect(screen.getByText(/Minerals/)).toBeTruthy()
-    expect(screen.getByText(/USGS Mineral Commodity Summaries/)).toBeTruthy()
+    expect(screen.getByText('Reserves and capacity')).toBeTruthy()
+    expect(screen.getAllByText(/USGS Mineral Commodity Summaries/).length).toBeTruthy()
     expect(screen.getByText(/CIA World Factbook/)).toBeTruthy()
     expect(await screen.findByText('Oil rents')).toBeTruthy()
     expect(screen.getByText(/^Ports$/)).toBeTruthy()
@@ -40,7 +41,7 @@ describe('TradeMore', () => {
   it('says so when the datasets have nothing for the country, instead of leaving a gap', async () => {
     m.rents.mockResolvedValue([])
     render(<TradeMore country="Nauru" iso2="NR" />)
-    expect(screen.getByText(/No mineral profile for Nauru/)).toBeTruthy()
+    expect(screen.getByText(/USGS lists no separate figures for Nauru/)).toBeTruthy()
     expect(screen.getByText(/No oil or gas figures for Nauru/)).toBeTruthy()
     expect(await screen.findByText(/reports no resource rents for Nauru/)).toBeTruthy()
     expect(screen.getByText(/No major port for Nauru/)).toBeTruthy()

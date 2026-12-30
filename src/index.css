@@ -1540,6 +1540,26 @@ body.pw-tearing, body.pw-tearing * { cursor: copy !important; }
 .viz-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .viz-swap { align-self: end; height: 28px; }
 
+/* ── Minerals and mining (MineralProfile, MineralPanels) ───────────────────── */
+.mn-root, .mn-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mn-panel { padding: 8px; height: 100%; overflow-y: auto; }
+.mn-root > *, .mn-panel > * { flex-shrink: 0; }
+.mn-pick { display: flex; align-items: flex-end; gap: 6px; }
+.mn-pick .viz-field { flex: 1; }
+.mn-go { white-space: nowrap; }
+.mn-wrap { max-height: 340px; }
+.mn-root small, .mn-panel small { color: var(--text3); font-weight: 400; }
+.mn-btn { padding: 0; background: none; border: 0; color: var(--text1); font: inherit; text-align: left; cursor: pointer; }
+.mn-btn:hover { color: var(--accent); text-decoration: underline; }
+.mn-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mn-open th, .mn-open td { border-bottom: 0; }
+.viz-table td.mn-hist { text-align: left; padding: 2px 6px 8px; }
+.viz-table .mn-group th { padding-top: 8px; border-bottom: 0; font-weight: 650; }
+.viz-table tbody th.mn-stage { padding-left: 14px; color: var(--text2); }
+.mn-crit { margin-left: 6px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); }
+.mn-control { color: var(--text2); font-size: 11px; line-height: 1.5; }
+.mn-control a { color: var(--accent); }
+
 /* ── Country Lookup (single-country research tool) ─────────────────────────── */
 .cl-root { gap: 10px; }
 .cl-search { position: relative; display: flex; }

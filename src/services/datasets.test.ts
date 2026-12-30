@@ -15,7 +15,8 @@ import { PORTS, PORT_TYPE_COLORS, PORT_TYPE_LABELS } from './ports'
 import { SUPPLY_CHAIN_FACILITIES, FACILITY_TYPE_COLORS, FACILITY_TYPE_LABELS } from './supplychain'
 import { SANCTIONED_COUNTRIES, SANCTION_COLORS } from './sanctions'
 import { OIL_GAS_DATA } from './oilgas'
-import { RESOURCE_PROFILES } from './resources'
+import { ISO2_TO_ISO3 } from './economies'
+import usgs from '../data/minerals-usgs.json'
 import { TRADE_PROFILES } from './tradeStats'
 import { EXPOSURE_PROFILES } from './tradePartners'
 import { UNHCR_OFFICES, BORDER_CROSSINGS, REFUGEE_CAMPS, CROSSING_STATUS_COLORS, OFFICE_TYPE_COLORS, TOP_HOSTING, TOP_ORIGINS } from './unhcr'
@@ -207,37 +208,30 @@ describe('oil & gas', () => {
   })
 })
 
-describe('resources', () => {
-  it('has unique ISO codes and sane per-mineral ranks and shares', () => {
-    expectUnique('RESOURCE_PROFILES', RESOURCE_PROFILES.map(r => r.iso2))
-    for (const p of RESOURCE_PROFILES) {
-      expect(p.iso2, p.name).toMatch(/^[A-Z]{2}$/)
-      expect(p.resources.length, p.name).toBeGreaterThan(0)
-      for (const r of p.resources) {
-        expect(r.mineral.trim(), p.name).not.toBe('')
-        if (r.rank !== undefined) expect(Number.isInteger(r.rank) && r.rank >= 1, `${p.name} ${r.mineral} rank`).toBe(true)
-        if (r.shareOfWorld !== undefined) {
-          expect(r.shareOfWorld, `${p.name} ${r.mineral}`).toBeGreaterThan(0)
-          expect(r.shareOfWorld, `${p.name} ${r.mineral}`).toBeLessThanOrEqual(100)
-        }
-      }
+describe('minerals (USGS snapshot)', () => {
+  type Row = { c: string; m: string; k: string; s: string; u: string; y: Record<string, number | string> }
+  const rows = usgs.rows as unknown as Row[]
+  const id = (r: Row) => `${r.m}|${r.k}|${r.s.toLowerCase()}`
+
+  it('has current country codes, known units and one row per country, mineral and stage', () => {
+    expectUnique('minerals', rows.map(r => `${r.c}|${id(r)}`))
+    for (const r of rows) {
+      // a retired code (Germany as the GDR's "DD") would never match a country in the app
+      expect(r.c === 'WORLD' || r.c === 'TW' || ISO2_TO_ISO3.has(r.c), `${r.c} ${r.m}`).toBe(true)
+      expect(['t', 'ct', 'm3', 'L'], r.m).toContain(r.u)
+      expect(['P', 'C', 'R'], r.m).toContain(r.k)
+      for (const v of Object.values(r.y)) expect(typeof v === 'number' ? Number.isFinite(v) && v >= 0 : /^([<>][\d.]+|W|NA|s|XX|[A-Z][a-z ]+)$/.test(v), `${r.c} ${r.m} ${v}`).toBe(true)
     }
   })
 
-  it('never lists two countries as the #1 producer with a combined share above 100% for the same mineral', () => {
-    const topShare = new Map<string, number>()
-    for (const p of RESOURCE_PROFILES) for (const r of p.resources) {
-      if (r.rank === 1 && r.shareOfWorld) topShare.set(r.mineral, (topShare.get(r.mineral) ?? 0) + r.shareOfWorld)
+  it('no country set adds up to more than USGS\'s own world total, beyond its rounding', () => {
+    const sum = new Map<string, number>(), world = new Map<string, number>()
+    for (const r of rows) for (const [y, v] of Object.entries(r.y)) if (typeof v === 'number') {
+      if (r.c === 'WORLD') world.set(`${id(r)}|${y}`, v)
+      else sum.set(`${id(r)}|${y}`, (sum.get(`${id(r)}|${y}`) ?? 0) + v)
     }
-    for (const [mineral, total] of topShare) expect(total, mineral).toBeLessThanOrEqual(100)
-  })
-
-  it('shares for one mineral never sum above 100% across countries', () => {
-    const totals = new Map<string, number>()
-    for (const p of RESOURCE_PROFILES) for (const r of p.resources) {
-      if (r.shareOfWorld) totals.set(r.mineral, (totals.get(r.mineral) ?? 0) + r.shareOfWorld)
-    }
-    for (const [mineral, total] of totals) expect(total, `${mineral} sums to ${total}%`).toBeLessThanOrEqual(100.5)
+    // USGS rounds world totals to two figures (manganese reserves: 1.80 bn t listed, "1,700,000" thousand total)
+    for (const [k, w] of world) expect(sum.get(k) ?? 0, k).toBeLessThanOrEqual(w * 1.06)
   })
 })
 

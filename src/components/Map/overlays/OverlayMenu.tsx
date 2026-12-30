@@ -8,7 +8,7 @@ import type { PanelState } from '../../../types'
 const OVERLAY_ITEMS: Record<keyof PanelState, { label: string; icon: LucideIcon; color: string }> = {
   outages: { label: 'Internet outages', icon: WifiOff, color: '#f59e0b' },
   disasters: { label: 'Disaster alerts', icon: Siren, color: '#f97316' },
-  resources: { label: 'Critical minerals', icon: Gem, color: '#d97706' },
+  resources: { label: 'Minerals & mining', icon: Gem, color: '#d97706' },
   tradeStats: { label: 'Trade profiles', icon: ArrowLeftRight, color: '#22d3ee' },
   flights: { label: 'Flights', icon: Plane, color: '#00c8ff' },
   crises: { label: 'Conflict events', icon: TriangleAlert, color: '#ff6600' },

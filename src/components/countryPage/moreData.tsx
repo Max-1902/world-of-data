@@ -14,10 +14,11 @@ import { DISASTER_LABELS } from '../../services/gdacs'
 import { fetchAllCrisisWatch, type CrisisWatchEntry } from '../../services/news'
 import { METRIC_LABELS, OIL_GAS_DATA, OIL_GAS_SOURCE, formatValue, type OilGasMetric } from '../../services/oilgas'
 import { PORTS, PORT_TYPE_LABELS } from '../../services/ports'
-import { fetchResourceRents, getResourceProfile, type ResourceRent } from '../../services/resources'
+import { fetchResourceRents, type ResourceRent } from '../../services/resources'
 import { linkedCrisisEvents, mentionsCountry, pickCountryHeadlines } from '../../utils/countryBrief'
 import { matchCountry } from '../countryDrawer/parts'
 import { MetricRow, SectionLabel, SourceLine, StatusLabel } from '../DataLabels'
+import { MineralProfile } from '../MineralProfile'
 import { StateMediaBadge } from '../StateMediaBadge'
 
 const OIL_GAS_METRICS: OilGasMetric[] = ['oilReserves', 'gasReserves', 'oilProduction', 'gasProduction']
@@ -38,7 +39,6 @@ function ExternalRow({ href, title, meta }: { href: string; title: string; meta:
 
 /** Mineral and energy resources, and the ports, held for this country. */
 export function TradeMore({ country, iso2 }: { country: string; iso2: string | null }) {
-  const profile = iso2 ? getResourceProfile(iso2) : null
   const oilGas = iso2 ? OIL_GAS_DATA.find(o => o.iso2 === iso2) ?? null : null
   const ports = useMemo(() => PORTS.filter(p => matchCountry(p.country, country.toLowerCase())), [country])
   const [rents, setRents] = useState<ResourceRent[] | 'loading'>('loading')
@@ -53,18 +53,8 @@ export function TradeMore({ country, iso2 }: { country: string; iso2: string | n
   return (
     <div className="cp-cols">
       <div className="cp-sec">
-        <SectionLabel>Minerals · production rank and share of world</SectionLabel>
-        {profile ? (
-          <>
-            {profile.strategic && <p className="viz-foot">{profile.strategic}</p>}
-            {profile.resources.map(r => (
-              <MetricRow key={r.mineral} label={r.mineral}
-                value={[r.rank ? `#${r.rank} producer` : null, r.shareOfWorld != null ? `${r.shareOfWorld}% of world` : null].filter(Boolean).join(' · ') || '—'}
-                title={r.note} />
-            ))}
-            <SourceLine source="USGS Mineral Commodity Summaries and BGS" asOf="2025/2026 editions, approximate shares for major producers only" />
-          </>
-        ) : <StatusLabel status="empty">No mineral profile for {country}: the dataset covers major producers and reserve holders only.</StatusLabel>}
+        {iso2 ? <MineralProfile country={country} iso2={iso2} />
+          : <><SectionLabel>Mineral and fuel output</SectionLabel><StatusLabel status="empty">No country code for {country}, so its mineral figures can't be looked up.</StatusLabel></>}
       </div>
 
       <div className="cp-sec">

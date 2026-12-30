@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import mapboxgl from 'mapbox-gl'
-import { RESOURCE_PROFILES, fetchResourceRents } from '../../../services/resources'
+import { fetchResourceRents } from '../../../services/resources'
 import type { LayerCtx } from './types'
 import type { MapHandle, MapViewProps } from '../types'
 import { markFeatureClick } from './countryClick'
@@ -16,40 +16,15 @@ export function addResourcesLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     id: 'resources-fill', type: 'fill',
     source: 'resources-countries',
     'source-layer': 'country_boundaries',
-    paint: {
-      // Curated major-producer countries get an amber tint; every other
-      // country still gets a faint fill so the whole globe is clickable
-      // for the live World Bank resource-rent lookup.
-      'fill-color': [
-        'match', ['get', 'iso_3166_1'],
-        ...RESOURCE_PROFILES.flatMap(p => [p.iso2, '#d97706']),
-        '#94a3b8',
-      ],
-      'fill-opacity': [
-        'match', ['get', 'iso_3166_1'],
-        ...RESOURCE_PROFILES.flatMap(p => [p.iso2, 0.22]),
-        0.08,
-      ],
-    },
+    // one flat tint: every country is clickable, and the figures are in the popup
+    paint: { 'fill-color': '#d97706', 'fill-opacity': 0.12 },
     layout: { visibility: 'none' },
   } as Parameters<typeof map.addLayer>[0])
   map.addLayer({
     id: 'resources-outline', type: 'line',
     source: 'resources-countries',
     'source-layer': 'country_boundaries',
-    paint: {
-      'line-color': [
-        'match', ['get', 'iso_3166_1'],
-        ...RESOURCE_PROFILES.flatMap(p => [p.iso2, '#d97706']),
-        '#94a3b8',
-      ],
-      'line-width': 1.2,
-      'line-opacity': [
-        'match', ['get', 'iso_3166_1'],
-        ...RESOURCE_PROFILES.flatMap(p => [p.iso2, 0.55]),
-        0.25,
-      ],
-    },
+    paint: { 'line-color': '#d97706', 'line-width': 1, 'line-opacity': 0.4 },
     layout: { visibility: 'none' },
   } as Parameters<typeof map.addLayer>[0])
 
@@ -58,38 +33,40 @@ export function addResourcesLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
     const iso2 = feat?.properties?.iso_3166_1 as string | undefined
     if (!iso2) return
     const nameEn = (feat?.properties?.name_en as string | undefined) || iso2
-    const p = RESOURCE_PROFILES.find(r => r.iso2 === iso2)
-
-    const renderHtml = (rentRows: string) => `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:250px;max-width:320px;max-height:400px;overflow-y:auto;">
-      <div style="font-size:13px;font-weight:800;color:var(--text1);margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--border);">${p ? p.name : nameEn}</div>
-      ${p ? `<div style="font-size:10px;font-weight:700;color:var(--amber);letter-spacing:0.03em;margin-bottom:3px;">MAJOR PRODUCER — KNOWN COMMODITIES</div>
-      ${p.resources.map(r => `<div style="font-size:11px;color:var(--text2);margin-bottom:2px;">◆ <b>${r.mineral}</b>${r.rank ? ` — #${r.rank} world${r.shareOfWorld ? ` (${r.shareOfWorld}% share)` : ''}` : ''}${r.note ? `<div style="font-size:10px;color:var(--text2);margin-left:14px;">${r.note}</div>` : ''}</div>`).join('')}
-      ${p.strategic ? `<div style="margin:6px 0;font-size:10px;color:var(--text2);line-height:1.5;">${p.strategic}</div>` : ''}` : ''}
-      <div style="font-size:10px;font-weight:700;color:var(--text1);letter-spacing:0.03em;margin:${p ? '8px' : '0'} 0 3px;padding-top:${p ? '6px' : '0'};${p ? 'border-top:1px solid var(--border);' : ''}">RESOURCE RENTS (% OF GDP, WORLD BANK)</div>
-      ${rentRows}
-    </div>`
+    const muted = (t: string) => `<div style="font-size:11px;color:var(--text3);">${t}</div>`
+    const head = (t: string) => `<div style="font-size:11px;font-weight:700;color:var(--text1);margin:8px 0 3px;">${t}</div>`
+    const line = (l: string, v: string, extra = '') => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text2);margin-bottom:2px;"><span>${l}</span><span style="white-space:nowrap;"><b style="color:var(--text1);">${v}</b>${extra}</span></div>`
+    let mining = muted('Loading mineral output…')
+    let rentRows = muted('Loading…')
+    const html = () => `<div style="padding:10px;font-family:'Inter',-apple-system,sans-serif;min-width:250px;max-width:320px;max-height:400px;overflow-y:auto;">
+      <div style="font-size:13px;font-weight:700;color:var(--text1);">${nameEn}</div>${mining}${head('Resource rents, % of GDP (World Bank)')}${rentRows}</div>`
 
     if (popupRef.current) popupRef.current.remove()
-    popupRef.current = new mapboxgl.Popup({ maxWidth: '340px', className: 'cy-popup' })
-      .setLngLat(e.lngLat)
-      .setHTML(renderHtml('<div style="font-size:11px;color:var(--text3);">Loading live data…</div>'))
-      .addTo(map)
+    const popup = popupRef.current = new mapboxgl.Popup({ maxWidth: '340px', className: 'cy-popup' }).setLngLat(e.lngLat).setHTML(html()).addTo(map)
     markFeatureClick(map)
+    // the user may have clicked elsewhere while a source was loading
+    const refresh = () => { if (popupRef.current === popup) popup.setHTML(html()) }
 
-    const clickedPopup = popupRef.current
+    void (async () => {
+      try {
+        const m = await import('../../../services/minerals') // loaded on first click: the USGS snapshot is 200 KB
+        const latest = await m.fetchLatestMining()
+        const output = latest?.byCountry.get(iso2) ?? []
+        const top = output.slice(0, 12)
+        const reserves = m.usgsMinerals(iso2).flatMap(x => x.reserves.filter(r => typeof r.y['2025'] === 'number').map(r => ({ label: x.mineral + r.s.replace(/^.*?reserves/i, ''), r, share: m.usgsShare(r, '2025') })))
+          .sort((a, b) => (b.share ?? -1) - (a.share ?? -1)).slice(0, 8)
+        mining = (!latest ? head('Mineral output') + muted('The British Geological Survey could not be reached.')
+          : !output.length ? head(`Mineral output, ${latest.year}`) + muted('None listed by the British Geological Survey.')
+          : head(`Mineral output, ${latest.year}`) + top.map(r => line(r.label, m.formatAmount(r.value, r.unit), r.share === null ? '' : ` · ${m.formatShare(r.share)} of world`)).join('')
+            + (output.length > top.length ? muted(`and ${output.length - top.length} more: see the Minerals & Mining panel`) : '') + muted(m.BGS_CREDIT))
+          + (reserves.length ? head('Largest reserves by world share (USGS 2026)') + reserves.map(x => line(x.label, m.formatUsgs(x.r.y['2025'], x.r.u), x.share === null ? '' : ` · ${m.formatShare(x.share)} of world`)).join('') : '')
+      } catch { mining = muted('Mineral data could not be loaded.') }
+      refresh()
+    })()
     fetchResourceRents(iso2).then(rents => {
-      if (popupRef.current !== clickedPopup) return // user clicked elsewhere while loading
-      const rows = rents.length
-        ? rents
-            .sort((a, b) => b.value - a.value)
-            .map(r => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text2);margin-bottom:2px;"><span>${r.label.replace(' (% of GDP)', '')}</span><span style="font-weight:700;color:var(--text1);">${r.value.toFixed(2)}%</span></div><div style="font-size:9px;color:var(--text3);margin:-2px 0 3px;">${r.year}</div>`)
-            .join('')
-        : '<div style="font-size:11px;color:var(--text3);">No World Bank data available for this country.</div>'
-      clickedPopup.setHTML(renderHtml(rows))
-    }).catch(() => {
-      if (popupRef.current !== clickedPopup) return
-      clickedPopup.setHTML(renderHtml('<div style="font-size:11px;color:var(--text3);">Failed to load data.</div>'))
-    })
+      rentRows = rents.length ? [...rents].sort((a, b) => b.value - a.value).map(r => line(r.label.replace(' (% of GDP)', ''), `${r.value.toFixed(1)}%`, ` · ${r.year}`)).join('') : muted('No World Bank figures for this country.')
+      refresh()
+    }, () => { rentRows = muted('The World Bank could not be reached.'); refresh() })
   })
   map.on('mouseenter', 'resources-fill', () => { map.getCanvas().style.cursor = 'crosshair' })
   map.on('mouseleave', 'resources-fill', () => { map.getCanvas().style.cursor = '' })

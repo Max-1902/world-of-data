@@ -2,7 +2,6 @@
 import { describe, it, expect } from 'vitest'
 import { OIL_GAS_DATA, getMaxValue, getRegionTotals, formatValue, type OilGasMetric } from './oilgas'
 import { getTradeProfile, TRADE_PROFILES } from './tradeStats'
-import { getResourceProfile, resourceCapabilitySummary, RESOURCE_PROFILES } from './resources'
 import { SANCTIONED_COUNTRIES, SANCTIONS_BY_ISO2 } from './sanctions'
 
 const METRICS: OilGasMetric[] = ['oilReserves', 'gasReserves', 'oilProduction', 'gasProduction']
@@ -53,20 +52,6 @@ describe('trade profile lookup', () => {
   it('returns null for blank input instead of an arbitrary profile', () => {
     expect(getTradeProfile('')).toBeNull()
     expect(getTradeProfile('   ')).toBeNull()
-  })
-})
-
-describe('resource profile lookup', () => {
-  it('finds by ISO2 case-insensitively', () => {
-    expect(getResourceProfile('cn')!.name).toBe('China')
-    expect(getResourceProfile('CN')!.name).toBe('China')
-  })
-  it('returns null for countries without a static profile', () => {
-    expect(getResourceProfile('ZZ')).toBeNull()
-    expect(getResourceProfile('')).toBeNull()
-  })
-  it('capability summary reports the real profile count', () => {
-    expect(resourceCapabilitySummary()).toContain(`${RESOURCE_PROFILES.length} major producer countries`)
   })
 })
 

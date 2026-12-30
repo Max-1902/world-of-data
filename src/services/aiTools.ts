@@ -31,7 +31,8 @@ import { MILITARY_FACILITIES, NUCLEAR_PLANTS } from './military'
 import { fetchMilitaryPersonnelRanking } from './militaryPersonnel'
 import { fetchPowerGenerationRanking, POWER_SOURCES } from './powerGeneration'
 import { OIL_GAS_DATA } from './oilgas'
-import { getResourceProfile, fetchResourceRents } from './resources'
+import { BGS_CREDIT, USGS_SOURCE, exportControls, fetchLatestMining, formatAmount, formatShare, formatUsgs, usgsMinerals } from './minerals'
+import { fetchResourceRents } from './resources'
 import { CHOKEPOINTS, EIA_CHOKEPOINTS_SOURCE, oilSharePct } from './chokepoints'
 import { ISO3_TO_ISO2, ISO2_TO_ISO3 } from './economies'
 import { WEO_FOR_WB, fetchWeo, weoPoints } from './imfWeo'
@@ -614,18 +615,25 @@ const TOOLS: ToolDef[] = [
   {
     name: 'resources',
     usage: '[DATA:resources|Country]',
-    describe: 'Critical minerals profile (USGS/BGS shares and ranks) and World Bank natural-resource rents (% of GDP).',
+    describe: 'Minerals and mining: annual output by mineral in tonnes with share of listed world output (BGS), reserves (USGS), export controls (USGS) and World Bank natural-resource rents (% of GDP).',
     async run(args) {
       const c = needCountry(args[0])
-      const p = getResourceProfile(c.iso2)
-      const rents = await fetchResourceRents(c.iso2).catch(() => [])
-      if (!p && !rents.length) throw new ToolError(`no resource data for ${c.name}`)
+      const [mining, rents] = await Promise.all([fetchLatestMining().catch(() => null), fetchResourceRents(c.iso2).catch(() => [])])
+      const output = mining?.byCountry.get(c.iso2) ?? []
+      const reserves = usgsMinerals(c.iso2).flatMap(m => m.reserves.map(r => `${m.mineral}${m.basis ? ` (${m.basis})` : ''} ${formatUsgs(r.y['2025'], r.u)}`))
+      const controls = exportControls(c.iso2)
+      if (!output.length && !reserves.length && !rents.length) throw new ToolError(`no resource data for ${c.name}`)
+      const shown = output.slice(0, 40)
       return {
-        title: `Resources — ${c.name}`, source: 'USGS Mineral Commodity Summaries / BGS (approximate shares); World Bank rents',
+        title: `Minerals and mining — ${c.name}`, source: `${BGS_CREDIT}; ${USGS_SOURCE.name}; World Bank rents`,
         text: [
-          p ? `Minerals: ${p.resources.map(r => `${r.mineral}${r.rank ? ` #${r.rank}` : ''}${r.shareOfWorld ? ` ${n1(r.shareOfWorld)}% of world` : ''}`).join('; ')}.${p.strategic ? ` Strategic note (editorial): ${p.strategic}` : ''}` : 'No minerals profile.',
+          !mining ? 'Mineral output: unavailable (BGS could not be reached).'
+            : output.length ? `Output ${mining.year}, BGS${output.length > shown.length ? ` (${shown.length} of ${output.length} minerals, largest world shares first)` : ''}: ${shown.map(r => `${r.label}${r.content ? ` (${r.content})` : ''} ${formatAmount(r.value, r.unit)}${r.estimated ? ' est.' : ''}${r.share === null ? '' : `, ${formatShare(r.share)} of listed world output`}`).join('; ')}.`
+            : `Mineral output: BGS lists none for ${mining.year}.`,
+          reserves.length ? `Reserves, USGS 2026 edition: ${reserves.join('; ')}.` : 'Reserves: USGS lists none separately for this country.',
+          controls.length ? `Mineral export controls, as USGS listed them in November 2025: ${controls.map(x => `${x.type.trim()}: ${x.what}`).join(' ')}` : '',
           rents.length ? `Resource rents: ${rents.map(r => `${r.label} ${n2(r.value)}% of GDP (${r.year})`).join('; ')}.` : 'Resource rents: unavailable.',
-        ].join('\n'),
+        ].filter(Boolean).join('\n'),
       }
     },
   },

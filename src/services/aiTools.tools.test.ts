@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
   fetchWildfires: vi.fn(), loadDisasterAlerts: vi.fn(), fetchOutageEvents: vi.fn(), fetchRadarOutages: vi.fn(), fetchGPSJam: vi.fn(),
   searchAllSources: vi.fn(), fetchTopHeadlines: vi.fn(), fetchMultipleQuotes: vi.fn(), fetchEiaSeries: vi.fn(),
   fetchIndicatorAll: vi.fn(), fetchCountryDataset: vi.fn(), fetchPowerGenerationRanking: vi.fn(),
-  fetchMilitaryPersonnelRanking: vi.fn(), fetchNowcastData: vi.fn(), fetchResourceRents: vi.fn(), historyLoad: vi.fn(), getSnapshots: vi.fn(),
+  fetchMilitaryPersonnelRanking: vi.fn(), fetchNowcastData: vi.fn(), fetchResourceRents: vi.fn(), fetchLatestMining: vi.fn(), historyLoad: vi.fn(), getSnapshots: vi.fn(),
 }))
 
 vi.mock('./wildfires', () => ({ fetchWildfires: m.fetchWildfires }))
@@ -25,6 +25,7 @@ vi.mock('./countryIndicators', async orig => ({ ...await orig<typeof import('./c
 vi.mock('./countryLookup', async orig => ({ ...await orig<typeof import('./countryLookup')>(), fetchCountryDataset: m.fetchCountryDataset }))
 vi.mock('./powerGeneration', async orig => ({ ...await orig<typeof import('./powerGeneration')>(), fetchPowerGenerationRanking: m.fetchPowerGenerationRanking }))
 vi.mock('./militaryPersonnel', () => ({ fetchMilitaryPersonnelRanking: m.fetchMilitaryPersonnelRanking }))
+vi.mock('./minerals', async orig => ({ ...await orig<typeof import('./minerals')>(), fetchLatestMining: m.fetchLatestMining }))
 vi.mock('./resources', async orig => ({ ...await orig<typeof import('./resources')>(), fetchResourceRents: m.fetchResourceRents }))
 vi.mock('./history', async orig => ({ ...await orig<typeof import('./history')>(), history: { load: m.historyLoad, getSnapshots: m.getSnapshots } }))
 
@@ -306,11 +307,25 @@ describe('energy and resources', () => {
     expect((await run('energy', ['Iceland'])).ok).toBe(false)
   })
 
-  it('resources: survives a failed rents request when a minerals profile exists', async () => {
+  it('resources: amounts from BGS and USGS, and it survives a failed rents request', async () => {
+    const { parseMiningYear } = await import('./minerals')
     m.fetchResourceRents.mockRejectedValue(new Error('offline'))
+    m.fetchLatestMining.mockResolvedValue(parseMiningYear([
+      { properties: { bgs_commodity_trans: 'copper, mine', quantity: 3e6, units: 'tonnes (metal content)', country_iso2_code: 'CL' } },
+      { properties: { bgs_commodity_trans: 'copper, mine', quantity: 1e6, units: 'tonnes (metal content)', country_iso2_code: 'PE' } },
+    ], 2024))
     const r = await run('resources', ['Chile'])
     expect(r.ok).toBe(true)
+    expect(r.text).toContain('Output 2024, BGS: Copper (mined) (metal content) 3 Mt, 75% of listed world output.')
+    expect(r.text).toMatch(/Reserves, USGS 2026 edition: .*Copper \(copper content\) \d+ Mt/)
     expect(r.text).toContain('Resource rents: unavailable.')
+    expect(r.text).not.toMatch(/#\d/)
+  })
+
+  it('resources: says BGS is unreachable instead of reporting no mining', async () => {
+    m.fetchResourceRents.mockResolvedValue([])
+    m.fetchLatestMining.mockResolvedValue(null)
+    expect((await run('resources', ['Chile'])).text).toContain('Mineral output: unavailable')
   })
 })
 

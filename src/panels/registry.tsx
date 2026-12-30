@@ -26,11 +26,11 @@ const NuclearPanel = lazy(() => import('../components/panels/SecurityPanels').th
 const AirspacePanel = lazy(() => import('../components/panels/SecurityPanels').then(m => ({ default: m.AirspacePanel })))
 const LiveFeedPanel = lazy(() => import('../components/panels/LiveFeedPanel').then(m => ({ default: m.LiveFeedPanel })))
 const GlobalEconomyPanel = lazy(() => import('../components/panels/EconomyPanels').then(m => ({ default: m.GlobalEconomyPanel })))
-const ResourcesPanel = lazy(() => import('../components/panels/EconomyPanels').then(m => ({ default: m.ResourcesPanel })))
+const ResourcesPanel = lazy(() => import('../components/panels/MineralPanels').then(m => ({ default: m.ResourcesPanel })))
 const MilitaryInstallationsByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.MilitaryInstallationsByCountryPanel })))
 const NuclearFacilitiesByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.NuclearFacilitiesByCountryPanel })))
 const InfrastructureByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.InfrastructureByCountryPanel })))
-const ResourcesByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.ResourcesByCountryPanel })))
+const MineralProducersPanel = lazy(() => import('../components/panels/MineralPanels').then(m => ({ default: m.MineralProducersPanel })))
 const TradePartnersByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.TradePartnersByCountryPanel })))
 const TradeProductsByCountryPanel = lazy(() => import('../components/panels/CountryBrowserPanels').then(m => ({ default: m.TradeProductsByCountryPanel })))
 const MilitaryPersonnelPanel = lazy(() => import('../components/panels/RankingPanels').then(m => ({ default: m.MilitaryPersonnelPanel })))
@@ -124,14 +124,14 @@ const PANELS: PanelDef[] = [
     render: (p) => <TradeProductsByCountryPanel onCountryClick={p.onCountryClick} />,
   },
   {
-    id: 'resources', title: 'Resources', group: 'markets', section: 'resources', map: ['resources'], sources: ['worldbank', { name: 'USGS Mineral Commodity Summaries and BGS', asOf: 'MCS 2025/2026 editions' }],
-    dotColor: 'amber', desc: 'Critical minerals, reserves & production by country',
+    id: 'resources', title: 'Minerals & Mining', group: 'markets', section: 'resources', map: ['resources'], minHeight: 820, sources: ['bgs', 'worldbank', { name: 'USGS Mineral Commodity Summaries 2026', asOf: 'retrieved 2026-12-30' }],
+    dotColor: 'amber', desc: 'Everything a country mines, in tonnes: output since 1970, reserves, capacity and export controls',
     render: (p) => <ResourcesPanel onCountryClick={p.onCountryClick} />,
   },
   {
-    id: 'resourcesByCountry', title: 'Resources by Country', group: 'markets', section: 'resources', map: ['resources'], sources: [{ name: 'USGS Mineral Commodity Summaries and BGS', asOf: 'MCS 2025/2026 editions' }],
-    dotColor: 'amber', desc: 'Critical minerals & commodities by country',
-    render: (p) => <ResourcesByCountryPanel onGeoSearch={p.onCountryClick} onCountryClick={p.onCountryClick} />,
+    id: 'resourcesByCountry', title: 'Who Mines What', group: 'markets', section: 'resources', map: ['resources'], minHeight: 460, sources: ['bgs'],
+    dotColor: 'amber', desc: 'Pick a mineral: every country that produces it, how much, and how that has changed',
+    render: () => <MineralProducersPanel />,
   },
   // ── FORECASTS & ANALYSIS ──────────────────────────────────────────────────────
   {
@@ -293,7 +293,7 @@ export const GROUP_SECTIONS: Record<PanelGroup, PanelSection[]> = {
     { id: 'drivers', title: 'What drives growth', desc: 'Which indicators help predict a country\'s next-year GDP growth, judged only on forecasts the model had not seen. Co-movement is not prediction, and this page keeps them apart.' },
     { id: 'exposure', title: 'How shocks spread', desc: 'Pick a shock and trace which economies it reaches through sourced trade links. Every step is labelled as reported data, a statistical estimate, or an assumption.' },
     { id: 'trade', title: 'Trade', desc: 'Who each country trades with, and what it exports and imports.' },
-    { id: 'resources', title: 'Resources', desc: 'Critical minerals and commodities: reserves and production by country.' },
+    { id: 'resources', title: 'Minerals & mining', desc: 'Output, reserves and capacity of every mineral, by country.' },
   ],
   analysis: [
     { id: 'forecasts', title: 'Forecasts', desc: 'Statistical projections computed in your browser and backtested out of sample. Evidence first: these numbers are measured, not generated.' },

@@ -46,7 +46,7 @@ const LAYERS_CONFIG: { id: keyof PanelState; label: string; color: string; tag: 
   { id: 'supplychain',   label: 'SUPPLY CHAIN',             color: 'var(--accent)', tag: 'TRD' },
   { id: 'gpsjam',        label: 'GPS INTERFERENCE',        color: 'var(--red)', tag: 'GPS' },
   { id: 'outages',       label: 'NETWORK OUTAGES',          color: 'var(--red)', tag: 'NET' },
-  { id: 'resources',     label: 'CRITICAL MINERALS',        color: 'var(--amber)', tag: 'RES' },
+  { id: 'resources',     label: 'MINERALS & MINING',        color: 'var(--amber)', tag: 'RES' },
   { id: 'tradeStats',    label: 'TRADE FLOWS',              color: 'var(--accent)', tag: 'TRD' },
 ]
 

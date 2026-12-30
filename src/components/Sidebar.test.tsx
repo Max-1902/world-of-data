@@ -73,7 +73,7 @@ describe('Sidebar', () => {
     const { rerender } = render(<Sidebar {...base} activeGroup="markets" currentSection="trade" />)
     expect(entry('Economy').getAttribute('aria-current')).toBe('page')
     expect(entry('Trade').getAttribute('aria-current')).toBe('location')
-    expect(entry('Resources').getAttribute('aria-current')).toBeNull()
+    expect(entry('Minerals & mining').getAttribute('aria-current')).toBeNull()
     expect(entry('Outlook').getAttribute('aria-current')).toBeNull()
     rerender(<Sidebar {...base} activeGroup="markets" currentSection="trade" isHome />)
     expect(entry('Outlook').getAttribute('aria-current')).toBe('page')

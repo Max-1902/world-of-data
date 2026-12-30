@@ -26,7 +26,7 @@ export const LAYER_IDS: { id: keyof PanelState; label: string; desc: string }[] 
   { id: 'analyticsHex', label: 'HAZARD HEX', desc: 'Wildfire detections or earthquakes binned into 3D hexagons (Hazard Analytics panel)' },
   { id: 'outages', label: 'OUTAGES', desc: 'Internet outages by region / network (IODA, live)' },
   { id: 'disasters', label: 'DISASTERS', desc: 'GDACS Orange/Red disaster alerts — quakes, cyclones, floods, volcanoes, droughts, wildfires' },
-  { id: 'resources', label: 'RESOURCES', desc: 'Critical mineral producers' },
+  { id: 'resources', label: 'RESOURCES', desc: 'Click a country for its mineral output and reserves' },
   { id: 'tradeStats', label: 'TRADE', desc: 'Trade partners & balance' },
   { id: 'datacenters', label: 'DATA CENTERS', desc: 'Data center facilities worldwide (OpenStreetMap)' },
 ]
