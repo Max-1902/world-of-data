@@ -45,7 +45,7 @@ describe('ForecastHome', () => {
     const onOpenPanel = vi.fn()
     render(<ForecastHome onOpenCountry={() => {}} onOpenPanel={onOpenPanel} />)
     await waitFor(() => expect(screen.getByLabelText('Germany forecast at a glance')).toBeTruthy())
-    expect(screen.getByLabelText('Germany forecast at a glance').textContent).toMatch(/Model: AR\(2\)|Model: “no change”/)
+    expect(screen.getByLabelText('Germany forecast at a glance').textContent).toMatch(/model: AR\(2\)|model: “no change”/)
     expect(screen.getByText(/What has been tested as a predictor/)).toBeTruthy()
     expect(screen.getByText(/candidate indicators improved/).textContent).toMatch(/\d+ of \d+/)
     fireEvent.click(screen.getByRole('button', { name: /Full test rule and results/ }))
@@ -78,6 +78,19 @@ describe('ForecastHome', () => {
     expect(glance.textContent).toMatch(/held 93\.1% of outcomes in backtests since 2010/)
     expect(glance.textContent).toMatch(/IMF projection/)
     expect(glance.textContent).toMatch(/World Economic Outlook \(October 2026\)/)
+  })
+
+  it('leads with the IMF when it covers every forecast year, and still records this app’s own model', async () => {
+    m.fetchWeo.mockResolvedValue({ ...weo, values: { DEU: { '2026': 1.4, '2027': 1.5, '2028': 1.6 } } })
+    render(<ForecastHome onOpenCountry={() => {}} onOpenPanel={() => {}} />)
+    await waitFor(() => expect(screen.getByText(/The IMF projects real GDP growth of 1\.4% in 2026/)).toBeTruthy())
+    const glance = screen.getByLabelText('Germany forecast at a glance')
+    expect(glance.textContent).toMatch(/2026 forecast \(IMF\)/)
+    expect(glance.textContent).toMatch(/held 93\.5% of outcomes since 2016/)
+    expect(glance.textContent).toMatch(/2026, this app’s own model/)
+    const rec = m.remember.mock.calls[0][0] as ForecastRecord
+    expect(rec.model).not.toBe('imf')
+    expect(rec.points[0].value).not.toBe(1.4)
   })
 
   it('records the forecast with the IMF vintage once the IMF request has settled', async () => {

@@ -199,22 +199,22 @@ const PANELS: PanelDef[] = [
     render: (p) => <MilitaryPersonnelPanel onCountryClick={p.onCountryClick} panelState={p.panelState} onToggleLayer={p.onToggleLayer} />,
   },
   {
-    id: 'military', title: 'Installations', group: 'security', section: 'military', map: ['military'], sources: [{ name: 'DoD base structure reports, SIPRI, FAS, GlobalSecurity.org (curated)', asOf: 'spot-checked 2026-10' }],
+    id: 'military', title: 'Installations', group: 'security', section: 'military', map: ['military'], sources: [{ name: 'Wikidata and Wikipedia (each site checked; list not exhaustive)', asOf: 'checked 2026-12-30' }],
     dotColor: 'blue', desc: 'Military bases & force posture',
     render: (p) => <MilitaryPanel onGeoSearch={p.onGeoSearch} />,
   },
   {
-    id: 'militaryInstallationsByCountry', title: 'Bases by Country', group: 'security', section: 'military', map: ['military'], sources: [{ name: 'DoD base structure reports, SIPRI, FAS, GlobalSecurity.org (curated)', asOf: 'spot-checked 2026-10' }],
+    id: 'militaryInstallationsByCountry', title: 'Bases by Country', group: 'security', section: 'military', map: ['military'], sources: [{ name: 'Wikidata and Wikipedia (each site checked; list not exhaustive)', asOf: 'checked 2026-12-30' }],
     dotColor: 'blue', desc: 'Military bases by country — click to fly to',
     render: (p) => <MilitaryInstallationsByCountryPanel onGeoSearch={p.onGeoSearch} />,
   },
   {
-    id: 'nuclear', title: 'Nuclear', group: 'security', section: 'nuclear', map: ['nuclear'], sources: [{ name: 'IAEA PRIS, World Nuclear News, NRC (curated subset)' }, { name: 'DoD, SIPRI, FAS (curated)', asOf: 'spot-checked 2026-10' }],
+    id: 'nuclear', title: 'Nuclear', group: 'security', section: 'nuclear', map: ['nuclear'], sources: [{ name: 'IAEA PRIS, World Nuclear News, NRC (curated subset)' }, { name: 'Weapons sites: Wikidata and Wikipedia (each site checked)', asOf: 'checked 2026-12-30' }],
     dotColor: 'yellow', desc: 'Reactors & weapons storage sites',
     render: () => <NuclearPanel />,
   },
   {
-    id: 'nuclearFacilitiesByCountry', title: 'Nuclear Sites by Country', group: 'security', section: 'nuclear', map: ['nuclear'], sources: [{ name: 'IAEA PRIS, World Nuclear News, NRC (curated subset)' }, { name: 'DoD, SIPRI, FAS (curated)', asOf: 'spot-checked 2026-10' }],
+    id: 'nuclearFacilitiesByCountry', title: 'Nuclear Sites by Country', group: 'security', section: 'nuclear', map: ['nuclear'], sources: [{ name: 'IAEA PRIS, World Nuclear News, NRC (curated subset)' }, { name: 'Weapons sites: Wikidata and Wikipedia (each site checked)', asOf: 'checked 2026-12-30' }],
     dotColor: 'yellow', desc: 'Reactors & weapons sites by country — click to fly to',
     render: (p) => <NuclearFacilitiesByCountryPanel onGeoSearch={p.onGeoSearch} />,
   },
@@ -297,7 +297,7 @@ export const GROUP_SECTIONS: Record<PanelGroup, PanelSection[]> = {
   ],
   analysis: [
     { id: 'forecasts', title: 'Forecasts', desc: 'Statistical projections computed in your browser and backtested out of sample. Evidence first: these numbers are measured, not generated.' },
-    { id: 'ai', title: 'AI analyst', desc: 'A language model reasoning over the dashboard\'s live data. Inference, not evidence: its answers have not been systematically evaluated.' },
+    { id: 'ai', title: 'AI analyst', desc: 'A language model reasoning over the dashboard\'s live data. Inference, not evidence: in its first benchmark run (30 Dec 2026, free model) it passed every check on 3 of 12 questions, so check the results it cites.' },
     { id: 'explore', title: 'Explore the data', desc: 'Open-ended analysis: compare any two country indicators, study earthquake and wildfire patterns, or follow the weekly EIA gas storage data and its forecast.' },
   ],
   country: [
@@ -337,14 +337,15 @@ export function layersForGroup(group: PanelGroup): (keyof PanelState)[] {
  * All workspaces in display order, which is also the sidebar's order: the forecasts and the economy they rest on
  * first, then one country, then the context domains. `name` is the one name a workspace goes by everywhere (sidebar,
  * dock heading, panel library, search); `label` is the same name in capitals for headings.
+ * `core` workspaces are what the app is for, the economic outlook; the sidebar tucks the rest away as background.
  */
-const WORKSPACES: { id: PanelGroup; name: string }[] = [
-  { id: 'analysis', name: 'Forecasts & analysis' },
-  { id: 'markets',  name: 'Economy' },
-  { id: 'country',  name: 'Countries' },
+const WORKSPACES: { id: PanelGroup; name: string; core?: true }[] = [
+  { id: 'analysis', name: 'Forecasts & analysis', core: true },
+  { id: 'markets',  name: 'Economy', core: true },
+  { id: 'country',  name: 'Countries', core: true },
   { id: 'overview', name: 'Risk' },
   { id: 'security', name: 'Security & defence' },
   { id: 'geo',      name: 'Infrastructure & hazards' },
   { id: 'news',     name: 'News' },
 ]
-export const GROUP_ORDER: { id: PanelGroup; name: string; label: string }[] = WORKSPACES.map(w => ({ ...w, label: w.name.toUpperCase() }))
+export const GROUP_ORDER: { id: PanelGroup; name: string; label: string; core?: true }[] = WORKSPACES.map(w => ({ ...w, label: w.name.toUpperCase() }))

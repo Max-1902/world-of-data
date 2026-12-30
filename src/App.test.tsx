@@ -62,6 +62,7 @@ describe('picking a country', () => {
 
   it.each(['Forecasts & analysis', 'What drives growth', 'Economy', 'Nuclear'])('choosing %s in the sidebar leaves the country page', async name => {
     await pickCountry()
+    if (name === 'Nuclear') fireEvent.click(screen.getByRole('button', { name: 'Background data' }))
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: new RegExp(`^${name}$`) }))
     await waitFor(() => expect(screen.queryByTestId('page')).toBeNull())
   })

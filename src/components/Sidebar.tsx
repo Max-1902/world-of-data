@@ -26,6 +26,7 @@ const ICON: Record<PanelGroup, LucideIcon> = {
   analysis: TrendingUp, markets: Activity, country: Flag, overview: Radar, security: ShieldHalf, geo: Layers, news: Newspaper,
 }
 
+const LS_BACKGROUND = 'ws-nav-background-open'
 const LS_COLLAPSED = 'ws-nav-collapsed'
 function loadCollapsed(): Set<PanelGroup> {
   try {
@@ -75,24 +76,39 @@ export default function Sidebar({ activeGroup, onGroupChange, isHome = false, on
   }, [mobileOpen, onMobileClose])
   const inDock = !isHome && !isMap
 
+  // the background workspaces stay folded away until asked for, or until one of them is the page being read
+  const [background, setBackground] = useState(() => { try { return localStorage.getItem(LS_BACKGROUND) === '1' } catch { return false } })
+  const toggleBackground = () => setBackground(v => { try { localStorage.setItem(LS_BACKGROUND, v ? '0' : '1') } catch {} return !v })
+  const tree = navTree()
+  const inBackground = inDock && tree.some(w => !w.core && w.id === activeGroup)
+  const showBackground = background || inBackground
+
   return (
     <>
     {mobileOpen && <button className="new-nav-scrim" onClick={onMobileClose} aria-label="Close menu" />}
     <aside id="main-navigation" className={`sidebar expanded new-sidebar${mobileOpen ? ' mobile-open' : ''}`} aria-label="Main navigation">
       <div className="new-brand">
         <div className="new-brand-mark"><Globe2 size={20} strokeWidth={1.8} /></div>
-        <div><strong>World of Data</strong><small>Real data, a clearer world.</small></div>
+        <div><strong>World of Data</strong><small>The economic outlook, with its evidence</small></div>
       </div>
 
       <nav className="new-primary-nav" aria-label="Main">
         <NavItem icon={Compass} label="Outlook" title="The world's economic outlook at a glance" active={isHome} onClick={then(onHome)} />
         <NavItem icon={MapPinned} label="Map" title="Only the map: click a country for its overview, a city or region for its local outlook" active={!isHome && isMap} onClick={then(onMap)} />
 
-        {navTree().map(w => {
+        {tree.map((w, i) => {
+          const firstBackground = !w.core && (i === 0 || !!tree[i - 1].core)
+          const heading = firstBackground && (
+            <button className="new-nav-more" onClick={toggleBackground} aria-expanded={showBackground} disabled={inBackground} title="Risk, security, infrastructure and news. Context for the outlook; none of it feeds a forecast.">
+              <span>Background data</span><ChevronDown size={14} strokeWidth={1.8} className={showBackground ? 'open' : undefined} aria-hidden />
+            </button>
+          )
+          if (!w.core && !showBackground) return heading ? <div key={w.id}>{heading}</div> : null
           const here = inDock && activeGroup === w.id
           const open = !collapsed.has(w.id)
           return (
             <div key={w.id} className={`new-nav-area${here ? ' here' : ''}`}>
+              {heading}
               <div className="new-nav-area-head">
                 <NavItem icon={ICON[w.id]} label={w.name} active={here} onClick={then(() => onGroupChange(w.id))} />
                 {w.sections.length > 0 && (

@@ -118,7 +118,7 @@ export function MilitaryInstallationsByCountryPanel({ onGeoSearch }: { onGeoSear
   const items: CountryBrowserItem[] = useMemo(() => MILITARY_FACILITIES.map(f => ({
     id: f.id, name: f.name, country: f.host, lat: f.lat, lng: f.lng,
     color: FACILITY_COLORS[f.type], tag: f.nuclear ? '☢ NUC' : undefined,
-    detail: `${FACILITY_LABELS[f.type]} · ${f.operator}${f.personnel ? ` · ${f.personnel.toLocaleString()} personnel` : ''}`,
+    detail: `${FACILITY_LABELS[f.type]} · ${f.operator}`,
   })), [])
   return <CountryItemBrowser items={items} itemNoun="installations" onGeoSearch={onGeoSearch} />
 }

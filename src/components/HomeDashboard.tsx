@@ -66,7 +66,7 @@ export default function HomeDashboard({ map, onOpenPanel, onOpenMap, onOpenCount
       <div className="home-content">
         <OutlookNav />
         <WorldOutlook />
-        <HomeTier label="One economy" note="This app’s own forecast for a country you pick, with the IMF’s figure beside it." />
+        <HomeTier label="One economy" note="The more accurate forecast for a country you pick, with its measured range and this app’s own model beside it." />
         <ForecastHome onOpenPanel={onOpenPanel} onOpenCountry={onOpenCountry} />
 
         <HomeTier label="Context" note="The wider picture. Not forecast evidence." />

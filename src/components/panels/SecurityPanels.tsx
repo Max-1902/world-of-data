@@ -7,7 +7,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { NewsArticle } from '../../types'
 import { searchGDELTNews, fetchSanctionsNews } from '../../services/news'
 import { SANCTIONED_COUNTRIES, SANCTION_COLORS, type SanctionedCountry } from '../../services/sanctions'
-import { MILITARY_FACILITIES, NUCLEAR_PLANTS, FACILITY_COLORS, FACILITY_LABELS, PLANT_STATUS_COLORS } from '../../services/military'
+import { CHECK_NOTE, MILITARY_CHECKED, MILITARY_FACILITIES, NUCLEAR_PLANTS, FACILITY_COLORS, FACILITY_LABELS, PLANT_STATUS_COLORS } from '../../services/military'
 import { analyzeAirspace, baselineProgress, FIR_STATUS_LABEL, type NOTAMAlert, type FIRStatus } from '../../services/notam'
 import { usePolling } from '../../hooks/usePolling'
 import { useDebounced } from '../../hooks/useDebounced'
@@ -178,7 +178,7 @@ export function MilitaryPanel({ onGeoSearch }: { onGeoSearch?: (q: string) => vo
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, country, operator…"
           style={{ width: '100%', background: 'var(--surface2)', border: '1px solid var(--border)', color: 'var(--text1)', fontSize: 11.5, padding: '2px 6px', outline: 'none', fontFamily: 'inherit' }} />
       </div>
-      <div style={{ padding: '2px 8px', borderBottom: '1px solid var(--border)', fontSize: '9.5px', color: 'var(--text3)' }}>{rows.length} facilities</div>
+      <div style={{ padding: '2px 8px', borderBottom: '1px solid var(--border)', fontSize: '9.5px', color: 'var(--text3)' }}>{rows.length} sites, each checked against a public record on {MILITARY_CHECKED}. Not a full list.</div>
       <div style={{ flex: 1, overflowY: 'auto' }}>
         {rows.map(f => {
           const color = FACILITY_COLORS[f.type]
@@ -199,9 +199,8 @@ export function MilitaryPanel({ onGeoSearch }: { onGeoSearch?: (q: string) => vo
                 <div style={{ fontSize: '10px', color: 'var(--text2)', marginBottom: 3 }}>
                   <span style={{ color }}>{FACILITY_LABELS[f.type]}</span>
                   <span style={{ color: 'var(--text3)' }}> · {f.operator} → {f.host}</span>
-                  {f.personnel ? <span style={{ color: 'var(--text3)' }}> · {f.personnel.toLocaleString()} personnel</span> : null}
                 </div>
-                <div style={{ fontSize: '10.5px', color: 'var(--text2)', lineHeight: 1.5 }}>{f.notes}</div>
+                <div style={{ fontSize: '10.5px', color: 'var(--text2)', lineHeight: 1.5 }}>{[f.notes && `${f.notes}.`, CHECK_NOTE[f.check]].filter(Boolean).join(' ')} <a href={f.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: 'var(--accent)' }}>Record</a></div>
               </div>
             </div>
           )
@@ -265,8 +264,8 @@ export function NuclearPanel() {
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text1)' }}>{f.name}</span>
                 {f.status === 'suspected' && <span style={{ fontSize: '9px', color: 'var(--amber)', border: '1px solid var(--amber)33', padding: '0 3px' }}>SUSPECTED</span>}
               </div>
-              <div style={{ fontSize: '10px', color: 'var(--text2)', marginBottom: 3 }}>{f.operator} → {f.host}{f.since ? ` · since ${f.since}` : ''}</div>
-              <div style={{ fontSize: '10.5px', color: 'var(--text2)', lineHeight: 1.5 }}>{f.notes}</div>
+              <div style={{ fontSize: '10px', color: 'var(--text2)', marginBottom: 3 }}>{f.operator} → {f.host}</div>
+              <div style={{ fontSize: '10.5px', color: 'var(--text2)', lineHeight: 1.5 }}>{[f.notes && `${f.notes}.`, CHECK_NOTE[f.check]].filter(Boolean).join(' ')} <a href={f.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{ color: 'var(--accent)' }}>Record</a></div>
             </div>
           </div>
         ))}

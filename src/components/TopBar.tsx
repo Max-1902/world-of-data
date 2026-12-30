@@ -39,7 +39,7 @@ export default function TopBar({ onViewMode, searchQuery, onSearch, onOpenPanel,
       </button>
       <button className="new-mobile-brand" onClick={onHome} aria-label="World of Data home">
         <span className="new-brand-mark"><Globe2 size={17} /></span>
-        <span><strong>World of Data</strong><small>Real data, a clearer world.</small></span>
+        <span><strong>World of Data</strong><small>The economic outlook, with its evidence</small></span>
       </button>
       <div className="new-search-shell">
         <SmartSearch

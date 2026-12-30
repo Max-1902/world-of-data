@@ -32,7 +32,9 @@ describe('PredictionsPanel with the IMF benchmark and forecast memory', () => {
 
   it("shows the IMF's projections beside ours, labelled by edition and evidence kind", async () => {
     render(<PredictionsPanel />)
-    await waitFor(() => expect(screen.getAllByText(/IMF benchmark/i).length).toBe(3))
+    await waitFor(() => expect(screen.getAllByText(/^(IMF benchmark|Leading forecast: the IMF)$/).length).toBe(3))
+    // unemployment failed the test that put the IMF in front for the other two
+    expect(screen.getAllByText('IMF benchmark').length).toBe(1)
     expect(screen.getAllByText(/IMF 1\.3% \(IMF estimate or projection\)/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/IMF 1\.4% \(projection\)/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Source: IMF, World Economic Outlook \(October 2026\)/).length).toBe(3)

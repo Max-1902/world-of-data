@@ -11,6 +11,7 @@ const entry = (name: string) => within(mainNav()).getByRole('button', { name: ne
 
 beforeEach(() => { installLocalStorage() })
 
+
 describe('navTree', () => {
   it('lists every workspace once, in the registry order, under the one name it goes by everywhere', () => {
     expect(navTree().map(w => w.name)).toEqual(GROUP_ORDER.map(w => w.name))
@@ -43,6 +44,24 @@ describe('Sidebar', () => {
     expect(labels).toContain('Your countries')
     expect(labels.indexOf('Economy')).toBeLessThan(labels.indexOf('Markets today'))
     expect(screen.getByRole('button', { name: 'All datasets' })).toBeTruthy()
+  })
+
+  it('starts with the economic core only; the background workspaces unfold on request and stay that way', () => {
+    const { unmount } = render(<Sidebar {...base} isHome />)
+    const more = () => screen.getByRole('button', { name: 'Background data' })
+    expect(within(mainNav()).queryByRole('button', { name: 'Security & defence' })).toBeNull()
+    expect(entry('Economy')).toBeTruthy()
+    expect(more().getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(more())
+    expect(entry('Security & defence')).toBeTruthy()
+    unmount()
+    render(<Sidebar {...base} isHome />)
+    expect(entry('News')).toBeTruthy()
+  })
+
+  it('shows the background workspaces while one of them is open', () => {
+    render(<Sidebar {...base} activeGroup="news" />)
+    expect(entry('News').getAttribute('aria-current')).toBe('page')
   })
 
   it('opens a workspace from its entry and leaves for Outlook or Map', () => {

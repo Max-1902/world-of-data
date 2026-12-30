@@ -3,6 +3,7 @@
  * secrets stay out of git and out of the browser bundle, and test files never ship as
  * Vercel serverless functions.
  */
+import { IMF_LEAD } from '../src/utils/forecastPolicy'
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -141,6 +142,13 @@ describe('data provenance', () => {
   it.each(CURATED)('services/%s.ts header does not claim to be complete or comprehensive', (name) => {
     const header = readFileSync(path.join(ROOT, 'src/services', `${name}.ts`), 'utf8').split('\n').slice(0, 20).join('\n')
     expect(header).not.toMatch(/\bcomplete\b|\bcomprehensive\b/i)
+  })
+})
+
+describe('IMF lead', () => {
+  it('states the ranges and coverage the committed backtest reports', () => {
+    const doc = readFileSync(path.join(ROOT, 'docs/imf-combination-results.md'), 'utf8')
+    for (const p of Object.values(IMF_LEAD)) p.scale.forEach((k, i) => expect(doc).toContain(`×${k.toFixed(3)} (held ${p.measured[i].toFixed(1)}%`))
   })
 })
 

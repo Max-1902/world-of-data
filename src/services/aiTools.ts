@@ -45,7 +45,7 @@ import { PORTS } from './ports'
 import { TOP_HOSTING, TOP_ORIGINS } from './unhcr'
 import { EIA_SERIES, fetchEiaSeries } from './eia'
 import { arForecast, trendTest, backtestForecast, type Pt } from '../utils/econAnalysis'
-import { coverageLabel, headlineForecast } from '../utils/forecastPolicy'
+import { coverageLabel, headlineForecast, imfLead, leadLabel } from '../utils/forecastPolicy'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -144,14 +144,18 @@ const n2 = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-US')
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 const DAY = 86_400_000
 
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9%$ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1)
+const SYNONYM: Record<string, string> = { gov: 'government', govt: 'government', public: 'government', jobless: 'unemployment' }
+const words = (s: string) => s.toLowerCase().replace(/foreign direct investment/g, 'fdi').replace(/[^a-z0-9%$ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1).map(w => SYNONYM[w] ?? w)
+/** Words of the World Bank's official series names that say how a figure is expressed, not which one it is. */
+const FILLER = new Set(['rate', 'total', 'annual', 'percent', 'percentage', 'of', 'as', 'the', 'an', 'in', 'to', 'by', 'share', 'consumer', 'prices', 'cpi', 'level', 'levels', 'value', 'latest', 'average', 'national', 'modeled', 'ilo', 'estimate', 'real'])
+const content = (ws: string[]) => { const c = ws.filter(w => !FILLER.has(w)); return c.length ? c : ws }
 
 /** Best catalogue match for free text by word overlap; an exact id always wins. */
 function bestMatch<T>(query: string, items: T[], id: (t: T) => string, text: (t: T) => string): T | null {
   const q = query.trim()
   const exact = items.find(i => id(i).toLowerCase() === q.toLowerCase())
   if (exact) return exact
-  const qw = words(q)
+  const qw = content(words(q))
   if (!qw.length) return null
   let best: { item: T; score: number } | null = null
   for (const it of items) {
@@ -163,8 +167,10 @@ function bestMatch<T>(query: string, items: T[], id: (t: T) => string, text: (t:
   return best && best.score >= 0.5 ? best.item : null
 }
 
-const findSeries = (q: string): WbSeriesMeta | null => bestMatch(q, ALL_SERIES, s => s.id, s => s.short)
-const findIndicator = (q: string): IndicatorMeta | null => bestMatch(q, INDICATORS, i => i.id, i => `${i.label} ${i.short}`)
+/** As written first; failing that, without its unit in brackets ("… (% of total labor force) (modeled ILO estimate)"). */
+const match = <T>(q: string, find: (q: string) => T | null): T | null => find(q) ?? find(q.replace(/\([^)]*\)/g, ' '))
+const findSeries = (q: string): WbSeriesMeta | null => match(q, x => bestMatch(x, ALL_SERIES, s => s.id, s => s.short))
+const findIndicator = (q: string): IndicatorMeta | null => match(q, x => bestMatch(x, INDICATORS, i => i.id, i => `${i.label} ${i.short}`))
 
 const clip = (s: string, max = MAX_TEXT) => (s.length > max ? s.slice(0, max - 20) + '\n… (truncated)' : s)
 
@@ -477,7 +483,7 @@ const TOOLS: ToolDef[] = [
   {
     name: 'forecast',
     usage: '[DATA:forecast|Country|indicator]',
-    describe: 'Statistical 3-year forecast of one World Bank series: the headline model chosen by a cross-country backtest (AR(2) for GDP growth, "no change" for inflation and unemployment, AR(2) for unevaluated series) with a 95% interval, plus an out-of-sample backtest of AR(2) vs "no change" on this country.',
+    describe: '3-year forecast of one World Bank series. For GDP growth and inflation the IMF\'s projection leads (more accurate in a pre-set test) with a measured range; beside it, this app\'s own model: the one chosen by a cross-country backtest (AR(2) for GDP growth, "no change" for inflation and unemployment, AR(2) for unevaluated series) with a 95% interval, plus an out-of-sample backtest of AR(2) vs "no change" on this country.',
     async run(args) {
       const c = needCountry(args[0])
       const meta = findSeries(args[1] ?? '')
@@ -499,9 +505,10 @@ const TOOLS: ToolDef[] = [
       const weo = weoId ? await fetchWeo(weoId) : null
       const iso3 = ISO2_TO_ISO3.get(c.iso2)
       const imf = weo && iso3 ? weoPoints(weo, iso3, fc.points.map(p => p.year)) : []
+      const lead = imfLead(meta.id, fc, imf)
       const imfLine = !weoId ? null
         : !weo ? 'IMF benchmark: NOT AVAILABLE (the IMF request failed).'
-        : imf.length ? `IMF benchmark (${weo.vintage}, published figures, not computed here): ${imf.map(p => `${p.year} ${f(p.value)}${p.projection ? ' projection' : ''}`).join('; ')}. The IMF's GDP forecasts beat this model in most economies; World Bank and IMF levels can differ by definition.`
+        : imf.length ? `IMF benchmark (${weo.vintage}, published figures, not computed here): ${imf.map(p => `${p.year} ${f(p.value)}${p.projection ? ' projection' : ''}`).join('; ')}. ${lead ? `USE THIS AS THE HEADLINE. ${lead.policy.evidence} Ranges, sized by this app from past errors: ${lead.points.map((p, i) => `${p.year} ${f(p.lo)} to ${f(p.hi)}, ${leadLabel(lead, i + 1)}`).join('; ')}. ` : ''}World Bank and IMF levels can differ by definition.`
         : `IMF benchmark: no ${weo.label} figures for ${c.name} in ${weo.vintage}.`
       const why = policy
         ? headline === 'ar'
@@ -601,7 +608,7 @@ const TOOLS: ToolDef[] = [
         if (e) personnel = `Armed forces personnel: ${n0(e.personnel)} (${e.year}, rank ${e.rank}).`
       } catch { personnel = 'Armed forces personnel: World Bank request failed.' }
       return {
-        title: `Military & nuclear — ${c.name}`, source: 'Curated facility list (not individually re-verified), World Bank MS.MIL.TOTL.P1',
+        title: `Military & nuclear — ${c.name}`, source: 'Site list checked against Wikidata/Wikipedia (not exhaustive), World Bank MS.MIL.TOTL.P1',
         text: [
           personnel,
           `Facilities on its territory (${hosted.length}): ${hosted.slice(0, 12).map(f => `${f.name} [${f.type}, operated by ${f.operator}, ${f.status}]`).join('; ') || 'none listed'}.`,

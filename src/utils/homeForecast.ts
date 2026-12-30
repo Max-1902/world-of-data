@@ -1,5 +1,5 @@
 import { arForecast, backtestForecast, naiveForecast, type Forecast, type ForecastBacktest, type Pt } from './econAnalysis'
-import { AR_ORDER, FORECAST_HORIZON, MIN_HISTORY, headlineForecast, type Headline, type Policy } from './forecastPolicy'
+import { AR_ORDER, FORECAST_HORIZON, MIN_HISTORY, headlineForecast, imfLead, type Headline, type Lead, type Policy } from './forecastPolicy'
 import type { EvidenceKind } from './evidence'
 import { vintageYear, weoPoints, type WeoPayload } from '../services/imfWeo'
 
@@ -20,6 +20,8 @@ export interface HomeForecast {
   /** the IMF's figures for the forecast years only */
   imf: { year: number; value: number; projection: boolean }[]
   imfVintage: string | null
+  /** the IMF's forecast with a measured range, when it covers every forecast year: then it is the headline */
+  lead: Lead | null
   /** what the number rests on, each line labelled observed / statistical; never a causal claim */
   basis: Basis[]
 }
@@ -41,6 +43,7 @@ export function buildHomeForecast(series: Pt[], weo: WeoPayload | null, iso3: st
   const last = series[series.length - 1]
   const backtest = backtestForecast(series, s => arForecast(s, AR_ORDER, 1), MIN_HISTORY)
   const imf = weo ? weoPoints(weo, iso3, forecast.points.map(p => p.year)) : []
+  const lead = imfLead(FLAGSHIP_SERIES, forecast, imf)
   const unstable = headline === 'ar' && ar.longRun == null
   const first = forecast.points[0]
 
@@ -58,12 +61,12 @@ export function buildHomeForecast(series: Pt[], weo: WeoPayload | null, iso3: st
   }
   const imfFirst = imf.find(p => p.year === first.year)
   if (imfFirst && weo) {
-    basis.push({ kind: 'statistical', text: `The IMF’s ${weo.vintage} projects ${f1(imfFirst.value)}% for ${first.year}; this model says ${f1(first.value)}%. The IMF uses far more information than this one-series model and beat it in most economies in backtests.` })
+    basis.push({ kind: 'statistical', text: `The IMF’s ${weo.vintage} projects ${f1(imfFirst.value)}% for ${first.year}; this model says ${f1(first.value)}%. ${lead ? lead.policy.evidence : 'The IMF uses far more information than this one-series model and beat it in most economies in backtests.'}` })
   }
 
   return {
     kind: 'ok', last, forecast, headline, policy, fallbackHorizons, unstable, backtest,
-    imf, imfVintage: weo?.vintage ?? null, basis,
+    imf, imfVintage: weo?.vintage ?? null, lead, basis,
   }
 }
 

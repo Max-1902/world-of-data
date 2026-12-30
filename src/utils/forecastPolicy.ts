@@ -55,6 +55,51 @@ export const POLICY: Record<string, Policy> = {
   },
 }
 
+/**
+ * Series where the IMF's World Economic Outlook leads: its published forecast passed a test written down before any
+ * accuracy was computed (docs/imf-combination-protocol.md, results in docs/imf-combination-results.md; run 2026-12-30).
+ * It was compared at the April edition, which is always older than the World Bank figure the app's own model starts from.
+ * Unemployment failed that test, so its headline stays "no change". The app's own model is still computed, shown and
+ * recorded beside the IMF's figure.
+ */
+export interface ImfLeadPolicy {
+  /** factor per horizon on the own model's interval half-width, set on forecasts made from data to 2007–2015 */
+  scale: [number, number, number]
+  /** % of outcomes that interval held on forecasts made from data to 2016–2024 */
+  measured: [number, number, number]
+  evidence: string
+}
+export const IMF_LEAD: Record<string, ImfLeadPolicy> = {
+  'NY.GDP.MKTP.KD.ZG': {
+    scale: [0.691, 1.008, 0.872], measured: [93.5, 91.8, 86.3],
+    evidence: 'Why the IMF leads: in a test fixed in advance (forecasts from data to 2007–2024, up to 182 economies), its error was on average 38% below this app\'s AR(2) one year ahead (lower in 167 of 182 economies), 12% below two years ahead and 7% below three. The IMF uses far more information than one series\' own past.',
+  },
+  'FP.CPI.TOTL.ZG': {
+    scale: [0.480, 0.515, 0.502], measured: [93.8, 87.7, 89.3],
+    evidence: 'Why the IMF leads: in a test fixed in advance (forecasts from data to 2007–2024, up to 132 economies), its error was on average 41% below "no change" one year ahead (lower in 122 of 132 economies), 27% below two years ahead and 28% below three.',
+  },
+}
+
+export interface Lead { points: Forecast['points']; policy: ImfLeadPolicy }
+
+/** The IMF's forecast with a measured range, where it leads; null when it doesn't or a forecast year has no IMF figure. */
+export function imfLead(indicatorId: string, own: Forecast, imf: readonly { year: number; value: number }[]): Lead | null {
+  const policy = IMF_LEAD[indicatorId]
+  if (!policy) return null
+  const points = own.points.flatMap((p, i) => {
+    const v = imf.find(q => q.year === p.year)?.value
+    if (v === undefined) return []
+    const half = ((p.hi - p.lo) / 2) * policy.scale[Math.min(i, 2)]
+    return [{ ...p, value: v, lo: v - half, hi: v + half }]
+  })
+  return points.length === own.points.length ? { points, policy } : null
+}
+
+/** The lead's interval and what it held. Below 95% is normal here: say the number, never just "95%". */
+export function leadLabel(lead: Lead, horizon: number): string {
+  return `range (held ${lead.policy.measured[Math.min(horizon, 3) - 1]}% of outcomes since 2016)`
+}
+
 export interface Headlined {
   forecast: Forecast
   headline: Headline

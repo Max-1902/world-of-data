@@ -147,7 +147,11 @@ export function scoreRun(q: BenchQuestion, run: BenchRun): BenchScore {
   const ungrounded: string[] = []
   for (const line of run.answer.split('\n')) {
     if (NOT_DASHBOARD.test(line)) continue
-    for (const f of claimedFigures(line)) if (!grounded(f, evidence)) ungrounded.push(String(f.scaled ? f.value : f.value.toFixed(f.decimals)))
+    const claimed = claimedFigures(line)
+    // "2.5% to 3.3%, up 0.8 points": a difference between two fetched figures on the same line is arithmetic, not invention
+    const known = figures(line).filter(f => grounded(f, evidence))
+    const isDifference = (f: Figure) => !f.scaled && known.some(a => known.some(b => Math.abs(Math.abs(a.value - b.value) - Math.abs(f.value)) < 0.51 * 10 ** -f.decimals))
+    for (const f of claimed) if (!grounded(f, evidence) && !isDifference(f)) ungrounded.push(String(f.scaled ? f.value : f.value.toFixed(f.decimals)))
   }
   checks.push({
     id: 'grounded-numbers',

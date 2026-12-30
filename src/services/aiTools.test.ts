@@ -176,6 +176,15 @@ describe('catalogue and formatting', () => {
     expect(_test.findSeries('inflation')?.id).toBe('FP.CPI.TOTL.ZG')
     expect(_test.findSeries('NY.GDP.PCAP.CD')?.id).toBe('NY.GDP.PCAP.CD')
     expect(_test.findSeries('zzz')).toBeNull()
+    // the names the model used, and was refused, in the first benchmark run
+    for (const [q, id] of [
+      ['Unemployment rate', 'SL.UEM.TOTL.ZS'], ['Unemployment, total (% of total labor force) (modeled ILO estimate)', 'SL.UEM.TOTL.ZS'],
+      ['Inflation, consumer prices (annual %)', 'FP.CPI.TOTL.ZG'], ['inflation rate', 'FP.CPI.TOTL.ZG'], ['GDP growth (annual %)', 'NY.GDP.MKTP.KD.ZG'], ['real GDP growth rate', 'NY.GDP.MKTP.KD.ZG'],
+      ['Central government debt, total (% of GDP)', 'GC.DOD.TOTL.GD.ZS'], ['public debt', 'GC.DOD.TOTL.GD.ZS'], ['government debt as a share of GDP', 'GC.DOD.TOTL.GD.ZS'],
+      ['youth unemployment rate', 'SL.UEM.1524.ZS'], ['real interest rate', 'FR.INR.RINR'], ['labour force participation rate', 'SL.TLF.CACT.ZS'], ['exchange rate', 'PA.NUS.FCRF'],
+    ]) expect(_test.findSeries(q)?.id, q).toBe(id)
+    for (const q of ['Unemployment rate', 'Inflation, consumer prices (annual %)', 'public debt']) expect(_test.findIndicator(q), q).not.toBeNull()
+    expect(_test.findSeries('wage growth')).toBeNull()
     expect(_test.findIndicator('military spending')?.id).toBeTruthy()
   })
 

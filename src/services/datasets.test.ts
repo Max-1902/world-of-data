@@ -63,7 +63,8 @@ describe('military & nuclear', () => {
       expect(['active', 'suspected', 'proposed', 'decommissioned']).toContain(f.status)
       expect(f.operator.trim(), f.id).not.toBe('')
       expect(f.host.trim(), f.id).not.toBe('')
-      if (f.personnel !== undefined) expect(f.personnel, f.id).toBeGreaterThan(0)
+      expect(['site', 'airport', 'town'], f.id).toContain(f.check)
+      expect(f.url, `${f.id} has no public record`).toMatch(/^https:\/\/(en\.wikipedia\.org|www\.wikidata\.org)\/wiki\/.+/)
     }
   })
 

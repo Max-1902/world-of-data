@@ -64,6 +64,12 @@ describe('grounded numbers', () => {
     expect(c.pass).toBe(false)
     expect(c.detail).toContain('1.9')
   })
+  it('accepts a difference of two fetched figures on the same line, and nothing looser', () => {
+    const results = [result('R1', 'series', 'Japan: 2022 2.5, 2023 3.3')]
+    expect(checkOf(scoreRun(q(), { answer: 'It rose from 2.5% to 3.3%, 0.8 points more (R1).', results }), 'grounded-numbers')?.pass).toBe(true)
+    expect(checkOf(scoreRun(q(), { answer: 'It rose from 2.5% to 3.3%, 1.4 points more (R1).', results }), 'grounded-numbers')?.pass).toBe(false)
+    expect(checkOf(scoreRun(q(), { answer: 'It rose by 0.8 points (R1).', results }), 'grounded-numbers')?.pass).toBe(false)
+  })
   it('ignores citation ids, years, list numbers, chart commands and small counts', () => {
     expect(grounded('1. Germany (R1)\n2. France (R1)\n[CHART:R1]\nIn 2023 and 2024 there were 3 declines (R1).').pass).toBe(true)
   })

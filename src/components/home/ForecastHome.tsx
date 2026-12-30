@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useHomeForecast } from '../../hooks/useHomeForecast'
 import { FLAGSHIP_SERIES, g20Projections, type HomeForecast } from '../../utils/homeForecast'
-import { FORECAST_HORIZON, coverageLabel } from '../../utils/forecastPolicy'
+import { FORECAST_HORIZON, coverageLabel, leadLabel } from '../../utils/forecastPolicy'
 import { makeRecord, type ForecastRecord } from '../../utils/forecastRecord'
 import { remember } from '../../services/forecastLog'
 import { fetchWeo, type WeoPayload } from '../../services/imfWeo'
@@ -127,7 +127,7 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
           {detailStale && <StatusLabel status="loading">{name}… still showing {detail.name}.</StatusLabel>}
           <ChartFrame
             title={`${detail.name}: real GDP growth, next ${FORECAST_HORIZON} years`}
-            subtitle={`${detail.ok.headline === 'ar' ? 'AR(2) forecast' : '“No change” forecast'}${detail.ok.imf.length ? ' · IMF projection' : ''}`}
+            subtitle={`${detail.ok.lead ? 'IMF projection, the more accurate one in our test · this app’s own ' : ''}${ownLabel(detail.ok)}${!detail.ok.lead && detail.ok.imf.length ? ' · IMF projection' : ''}`}
             table={forecastTable(detail.ok, detail.points, detail.ok.imfVintage)}
             footer={<p className="viz-verdict">{limits(detail.ok, h.weo === null)}</p>}>
             <ForecastChart f={detail.ok} history={detail.points} name={detail.name} vintage={detail.ok.imfVintage} />
@@ -139,14 +139,14 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
               <div className="fh-card">
                 <div className="pred-block-h">What it rests on</div>
                 <ul className="ex-path">{detail.ok.basis.map((b, i) => <li key={i}><EvidenceTag kind={b.kind} /><div>{b.text}</div></li>)}</ul>
-                <p className="viz-verdict">These are the model’s inputs, not causes: it sees only this country’s own growth history.</p>
+                <p className="viz-verdict">These are inputs, not causes. This app’s own model sees only this country’s growth history.</p>
               </div>
             </div>
             <div className="fh-col">
               <TestedCard onOpenPanel={onOpenPanel} />
               <div className="fh-card">
                 <div className="pred-block-h">What could change it</div>
-                <p className="viz-verdict">The forecast cannot see trade, prices, policy or shocks. Shock exposure traces which economies a shock reaches, step by step, from reported trade links, with the evidence behind each step labelled. It is separate from the forecast above and does not change the number: the forecast has no scenario analysis of its own yet.</p>
+                <p className="viz-verdict">This app’s own model cannot see trade, prices, policy or shocks. Shock exposure traces which economies a shock reaches, step by step, from reported trade links, with the evidence behind each step labelled. It is separate from the forecast above and does not change the number: the forecast has no scenario analysis of its own yet.</p>
                 <div className="fh-links">
                   <button className="text-link" onClick={() => onOpenPanel('exposure')}>Trace a shock <ArrowRight size={13} /></button>
                   <button className="text-link" onClick={() => onOpenPanel('nowcast')}>GDP nowcast, 40 economies <ArrowRight size={13} /></button>
@@ -157,7 +157,7 @@ export function ForecastHome({ onOpenPanel, onOpenCountry }: Props) {
         </section>
       )}
 
-      <HomeTier label="Around the forecast" note="Co-movement and the IMF’s view. Neither changes the forecast above." />
+      <HomeTier label="Around the forecast" note="Co-movement and the IMF’s view. Neither changes this app’s own model." />
       <section id="outlook-comovement" className="home-section fh-section" aria-label="What moves together">
         <div className="home-section-heading"><div><span className="section-kicker">NOT FORECAST EVIDENCE</span><h2>Co-movement across countries</h2><p>How indicators line up across economies today. This describes association; it does not show that one predicts another. Predictive evidence is the backtest above.</p></div></div>
         <div className="fh-card"><CorrMatrixCard onPick={() => onOpenPanel('countryAnalytics')} /></div>
@@ -270,13 +270,20 @@ function TestedCard({ onOpenPanel }: { onOpenPanel: (id: string) => void }) {
   )
 }
 
+const ownLabel = (f: HomeForecast) => f.headline === 'ar' ? 'AR(2) forecast' : '“No change” forecast'
+
 function headlineSentence(f: HomeForecast): string {
+  if (f.lead) {
+    const [a] = f.lead.points, z = f.lead.points[f.lead.points.length - 1], own = f.forecast.points[0]
+    return `The IMF projects real GDP growth of ${f1(a.value)}% in ${a.year} (range ${f1(a.lo)} to ${f1(a.hi)}%) and ${f1(z.value)}% in ${z.year} (range ${f1(z.lo)} to ${f1(z.hi)}%). It leads here because it was more accurate than this app’s own model, which says ${f1(own.value)}% for ${own.year}. ${f.last.x}: ${f1(f.last.y)}% reported.`
+  }
   const a = f.forecast.points[0], z = f.forecast.points[f.forecast.points.length - 1]
   const lead = f.headline === 'ar' ? 'Projected real GDP growth' : 'Real GDP growth held at the last reported value'
   return `${lead}: ${f1(a.value)}% in ${a.year} (range ${f1(a.lo)} to ${f1(a.hi)}%), ${f1(z.value)}% in ${z.year} (range ${f1(z.lo)} to ${f1(z.hi)}%). ${f.last.x}: ${f1(f.last.y)}% reported.`
 }
 
 function limits(f: HomeForecast, imfFailed: boolean): string {
+  if (f.lead) return `The range around the IMF’s figure is this app’s, not the IMF’s: it is sized from past errors, and it held ${f.lead.policy.measured[0]}% of outcomes one year ahead and ${f.lead.policy.measured[2]}% three years ahead since 2016. No forecast here is a claim about what will happen. The tests use today’s revised World Bank figures, so a real-time test could differ.`
   const base = 'A statistical projection of this country’s own World Bank history, not a claim about what will happen. The backtests use today’s revised figures, so a real-time test would look worse.'
   const imf = imfFailed ? ' The IMF’s figures could not be loaded right now, so there is no outside benchmark.'
     : f.imf.length ? ' The IMF’s projection is shown beside it and beat this model in most economies in backtests.'
@@ -291,10 +298,11 @@ function Glance({ f, weoVintage }: { f: HomeForecast; weoVintage: string | null 
   return (
     <div className="fh-glance-body">
       <Metric label={`${f.last.x} reported`} value={f1(f.last.y)} unit="%" evidence="observed" asOf="World Bank" />
-      <Metric label={`${a.year} forecast`} value={f1(a.value)} unit="%" evidence="statistical" range={`${label}: ${f1(a.lo)} to ${f1(a.hi)}%`} />
-      <Metric label={`${a.year} IMF projection`} value={imfFirst ? f1(imfFirst.value) : '—'} unit={imfFirst ? '%' : undefined} evidence={imfFirst ? 'statistical' : undefined}
-        asOf={imfFirst && weoVintage ? weoVintage : 'no IMF figure for this year'} />
-      <div className="fh-model">Model: {f.headline === 'ar' ? 'AR(2), fitted to this country’s own growth history' : '“no change”, the last reported value carried forward'}</div>
+      {f.lead && <Metric label={`${a.year} forecast (IMF)`} value={f1(f.lead.points[0].value)} unit="%" evidence="statistical" range={`${leadLabel(f.lead, 1)}: ${f1(f.lead.points[0].lo)} to ${f1(f.lead.points[0].hi)}%`} asOf={weoVintage ?? undefined} />}
+      <Metric label={f.lead ? `${a.year}, this app’s own model` : `${a.year} forecast`} value={f1(a.value)} unit="%" evidence="statistical" range={`${label}: ${f1(a.lo)} to ${f1(a.hi)}%`} />
+      {!f.lead && <Metric label={`${a.year} IMF projection`} value={imfFirst ? f1(imfFirst.value) : '—'} unit={imfFirst ? '%' : undefined} evidence={imfFirst ? 'statistical' : undefined}
+        asOf={imfFirst && weoVintage ? weoVintage : 'no IMF figure for this year'} />}
+      <div className="fh-model">This app’s model: {f.headline === 'ar' ? 'AR(2), fitted to this country’s own growth history' : '“no change”, the last reported value carried forward'}</div>
     </div>
   )
 }
@@ -309,12 +317,13 @@ function GlanceStatus({ h }: { h: ReturnType<typeof useHomeForecast> }) {
 /** Every value the forecast chart draws, as text: the reported years, then the forecast with its range and the IMF's figure. */
 function forecastTable(f: HomeForecast, history: { x: number; y: number }[], vintage: string | null): TableData {
   const imfAt = (year: number) => { const p = f.imf.find(i => i.year === year); return p ? `${f1(p.value)}%` : '—' }
+  const leadRange = (year: number) => { const p = f.lead?.points.find(i => i.year === year); return p ? `${f1(p.lo)} to ${f1(p.hi)}%` : '—' }
   const label = coverageLabel(f.fallbackHorizons.includes(FORECAST_HORIZON) ? null : f.policy, FORECAST_HORIZON)
   return {
-    columns: ['Year', 'Reported', f.headline === 'ar' ? 'AR(2) forecast' : 'No-change forecast', `Range (${label})`, vintage ? `IMF (${vintage.replace('World Economic Outlook', 'WEO')})` : 'IMF'],
+    columns: ['Year', 'Reported', f.headline === 'ar' ? 'AR(2) forecast' : 'No-change forecast', `Range (${label})`, vintage ? `IMF (${vintage.replace('World Economic Outlook', 'WEO')})` : 'IMF', ...(f.lead ? ['IMF range (sized by this app)'] : [])],
     rows: [
-      ...[...f.forecast.points].reverse().map(p => [String(p.year), '—', `${f1(p.value)}%`, `${f1(p.lo)} to ${f1(p.hi)}%`, imfAt(p.year)]),
-      ...history.filter(p => p.x >= f.last.x - HISTORY_YEARS + 1).reverse().map(p => [String(p.x), `${f1(p.y)}%`, '—', '—', p.x === f.last.x ? imfAt(p.x) : '—']),
+      ...[...f.forecast.points].reverse().map(p => [String(p.year), '—', `${f1(p.value)}%`, `${f1(p.lo)} to ${f1(p.hi)}%`, imfAt(p.year), ...(f.lead ? [leadRange(p.year)] : [])]),
+      ...history.filter(p => p.x >= f.last.x - HISTORY_YEARS + 1).reverse().map(p => [String(p.x), `${f1(p.y)}%`, '—', '—', p.x === f.last.x ? imfAt(p.x) : '—', ...(f.lead ? ['—'] : [])]),
     ],
   }
 }
@@ -324,17 +333,18 @@ function ForecastChart({ f, history, name, vintage }: { f: HomeForecast; history
   const shown = history.filter(p => p.x >= last.x - HISTORY_YEARS + 1)
   const ys = shown.map(p => p.y)
   const range = Math.max(Math.max(...ys, last.y) - Math.min(...ys, last.y), 1)
-  const drawBand = fc.points.every(p => Number.isFinite(p.lo) && p.hi - p.lo <= MAX_BAND_RATIO * range)
-  const end = fc.points[fc.points.length - 1]
+  const shownFc = f.lead?.points ?? fc.points
+  const drawBand = shownFc.every(p => Number.isFinite(p.lo) && p.hi - p.lo <= MAX_BAND_RATIO * range)
+  const end = shownFc[shownFc.length - 1]
   const line = (pick: 'value' | 'lo' | 'hi') => [{ t: last.x, v: last.y }, ...fc.points.map(p => ({ t: p.year, v: p[pick] }))]
-  const label = coverageLabel(f.fallbackHorizons.includes(FORECAST_HORIZON) ? null : f.policy, FORECAST_HORIZON)
+  const label = f.lead ? `IMF ${leadLabel(f.lead, FORECAST_HORIZON)}` : coverageLabel(f.fallbackHorizons.includes(FORECAST_HORIZON) ? null : f.policy, FORECAST_HORIZON)
   return (
     <LineChart
       ariaLabel={`${name} real GDP growth, ${shown[0]?.x ?? last.x} to ${last.x}, with a ${FORECAST_HORIZON}-year forecast reaching ${f1(end.value)}%.`}
       xKind="year" height={230} fmtY={v => `${f1(v)}%`} refLines={[{ v: 0, label: '0' }]}
       forecastBoundary={last.x + 0.5} observedLabel="Reported"
       bands={[{ from: fc.points[0].year, to: end.year, label: 'Forecast period', opacity: 0.08 }]}
-      areas={drawBand ? [{ key: 'ci', label, color: 'var(--series-2)', opacity: 0.2, points: [{ t: last.x, lo: last.y, hi: last.y }, ...fc.points.map(p => ({ t: p.year, lo: p.lo, hi: p.hi }))] }] : []}
+      areas={drawBand ? [{ key: 'ci', label, color: f.lead ? 'var(--series-5)' : 'var(--series-2)', opacity: 0.2, points: [{ t: last.x, lo: last.y, hi: last.y }, ...shownFc.map(p => ({ t: p.year, lo: p.lo, hi: p.hi }))] }] : []}
       series={[
         { key: 'hist', label: 'Reported', color: 'var(--series-1)', points: shown.map(p => ({ t: p.x, v: p.y })), markers: true },
         { key: 'fc', label: f.headline === 'ar' ? 'AR(2) forecast' : 'No-change forecast', color: 'var(--series-2)', points: line('value'), dashed: true, markers: true },

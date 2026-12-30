@@ -3,7 +3,7 @@ import { AlertTriangle, MoveRight, RefreshCw, TrendingDown, TrendingUp } from 'l
 import { useCountryLookup } from '../../hooks/useCountryLookup'
 import { pointsOf } from '../../services/countryLookup'
 import { arForecast, backtestForecast, median, naiveForecast, trendTest, type DieboldMariano, type Forecast, type Pt } from '../../utils/econAnalysis'
-import { AR_ORDER, FORECAST_HORIZON as HORIZON, INTERVAL_RECENT, MIN_HISTORY, coverageLabel, headlineForecast } from '../../utils/forecastPolicy'
+import { AR_ORDER, FORECAST_HORIZON as HORIZON, INTERVAL_RECENT, MIN_HISTORY, coverageLabel, headlineForecast, imfLead, leadLabel, type Lead } from '../../utils/forecastPolicy'
 import { ChartFrame } from '../charts/ChartFrame'
 import { LineChart, type LinePoint } from '../charts/LineChart'
 import { AskAnalystButton } from '../AskAnalyst'
@@ -52,12 +52,13 @@ function forecastLine(last: Pt, f: Forecast, pick: 'value' | 'lo' | 'hi'): LineP
   return [{ t: last.x, v: last.y }, ...f.points.map(p => ({ t: p.year, v: p[pick] }))]
 }
 
-function ImfBlock({ weo, imf, lastYear, lastValue, ours, unit }: {
+function ImfBlock({ weo, imf, lastYear, lastValue, ours, unit, lead }: {
   weo: WeoPayload | null | 'loading'
   imf: { year: number; value: number; projection: boolean }[]
   lastYear: number; lastValue: number
   ours: { year: number; value: number }[]
   unit: string
+  lead: Lead | null
 }) {
   if (weo === 'loading') return <StatusLabel status="loading">IMF World Economic Outlook…</StatusLabel>
   if (weo === null) return <StatusLabel status="error">The IMF's figures could not be loaded right now, so there is no outside benchmark on this card.</StatusLabel>
@@ -67,13 +68,15 @@ function ImfBlock({ weo, imf, lastYear, lastValue, ours, unit }: {
   const gap = level ? level.value - lastValue : null
   return (
     <div className="pred-block">
-      <div className="pred-block-h">IMF benchmark</div>
+      <div className="pred-block-h">{lead ? 'Leading forecast: the IMF' : 'IMF benchmark'}</div>
       <ul className="pred-list">
         {fc.map(p => {
           const o = ours.find(q => q.year === p.year)
-          return <li key={p.year}><b>{p.year}</b>: IMF {plain(p.value)}{unit}{p.projection ? ' (projection)' : ' (IMF estimate or projection)'}{o && <> · ours {plain(o.value)}{unit}</>}</li>
+          const i = lead ? lead.points.findIndex(q => q.year === p.year) : -1
+          return <li key={p.year}><b>{p.year}</b>: IMF {plain(p.value)}{unit}{p.projection ? ' (projection)' : ' (IMF estimate or projection)'}{i >= 0 && <>, {leadLabel(lead!, i + 1)}: {plain(lead!.points[i].lo)} to {plain(lead!.points[i].hi)}{unit}</>}{o && <> · ours {plain(o.value)}{unit}</>}</li>
         })}
       </ul>
+      {lead && <p className="viz-verdict">{lead.policy.evidence} The range is sized by this app from past errors, not published by the IMF.</p>}
       <div className="cc-ev"><EvidenceTag kind="statistical" /><span>The IMF's own published projection, made with far more information than this model, which sees only this one series. A forecast, not a measurement.</span></div>
       <div className="cc-ev"><EvidenceTag kind="statistical" /><span>Ours: a projection of this series from its own past.</span></div>
       {gap !== null && Math.abs(gap) >= 0.3 && (
@@ -180,6 +183,7 @@ function Section({ target, series, period, country }: { target: Target; series: 
   const lastYear = series.length ? series[series.length - 1].x : null
   const imf = useMemo(() => weo && weo !== 'loading' && country && lastYear !== null ? weoPoints(weo, country.iso3, [lastYear, ...fcYears]) : [], [weo, country, lastYear, fcYears])
   const imfFc = imf.filter(p => p.year !== lastYear)
+  const lead = hf ? imfLead(target.id, hf.forecast, imfFc) : null
 
   // remember what this card showed, once the IMF request has settled (so a slow request isn't recorded as "no IMF")
   const [memory, setMemory] = useState<{ previous: ForecastRecord | null; since: string; records: ForecastRecord[]; now: ForecastRecord } | null>(null)
@@ -257,7 +261,8 @@ function Section({ target, series, period, country }: { target: Target; series: 
       footer={<>
         <div className="viz-kpis">
           <Kpi label={`${last.x} (latest)`} value={`${plain(last.y)}${target.unit}`} detail={`n = ${fc.n} years`} />
-          <Kpi label={`${fc.points[0].year} forecast`} value={`${plain(fc.points[0].value)}${target.unit}`} detail={`${ciLabel(1)}: ${plain(fc.points[0].lo)} to ${plain(fc.points[0].hi)}${target.unit}`} />
+          {lead && <Kpi label={`${fc.points[0].year} forecast (IMF, leads)`} value={`${plain(lead.points[0].value)}${u}`} detail={`${leadLabel(lead, 1)}: ${plain(lead.points[0].lo)} to ${plain(lead.points[0].hi)}${u}`} />}
+          <Kpi label={lead ? `${fc.points[0].year}, our own model` : `${fc.points[0].year} forecast`} value={`${plain(fc.points[0].value)}${target.unit}`} detail={`${ciLabel(1)}: ${plain(fc.points[0].lo)} to ${plain(fc.points[0].hi)}${target.unit}`} />
           <Kpi label={`Backtest MAE, AR(${AR_ORDER}) here`} value={backtest?.mae != null ? `${plain(backtest.mae, 2)} pp` : '—'} detail={backtest ? `${backtest.folds} one-year-ahead folds` : 'not enough folds'} />
           <Kpi label="Backtest MAE, no change here" value={backtest?.baselineMae != null ? `${plain(backtest.baselineMae, 2)} pp` : '—'} detail="repeat last known value" />
         </div>
@@ -297,7 +302,7 @@ function Section({ target, series, period, country }: { target: Target; series: 
           {isAr && ar!.longRun != null && <> Iterated forward, the forecast converges toward {plain(ar!.longRun)}{target.unit}, a level set by the whole {last.x - ar!.n + 1}–{last.x} history. If the economy has changed structurally since (e.g. a boom-era growth rate that no longer applies), that pull is an assumption of the model, not evidence.</>}
         </p>
         {policy && <p className="viz-verdict">{policy.evidence}</p>}
-        <ImfBlock weo={weo} imf={imf} lastYear={last.x} lastValue={last.y} ours={fc.points} unit={u} />
+        <ImfBlock weo={weo} imf={imf} lastYear={last.x} lastValue={last.y} ours={fc.points} unit={u} lead={lead} />
         {memory && <SinceBlock memory={memory} unit={u} />}
         {memory && <TrackBlock seriesKey={memory.now.key} records={memory.records} series={series} unit={u} since={memory.since} />}
         <Method caveats={`A forecast ${HORIZON} years out on an annual series this short carries a wide, genuine interval — shown, not hidden. The backtests only ever fit on data before the year they are scored against (no look-ahead), but they use today's revised World Bank figures, not the data as first published, so they are more favourable than a real-time test. The choice of headline model was written down before the cross-country backtest was run, but that data had been studied before, so it is not a test on unseen data; only forecasts scored against years that have not happened yet are.`}>
@@ -385,7 +390,7 @@ export function PredictionsPanel({ iso2 }: { iso2?: string } = {}) {
         Each headline model was picked by a backtest across every World Bank economy, and every card also backtests AR(2) against
         "no change" on this country — the comparison is shown whether the model wins or loses. Where no model beat "no change", that is
         what is shown. This is a projection of a time series from its own past, computed entirely in your browser — not a prediction
-        informed by news, policy, or anything the AI Analyst has said. The IMF's World Economic Outlook is shown beside it as the outside benchmark. Sources: World Bank Open Data and IMF DataMapper, both free and keyless.
+        informed by news, policy, or anything the AI Analyst has said. For GDP growth and inflation the IMF's World Economic Outlook leads, because it was more accurate in a test fixed in advance; our own model is shown beside it and keeps being scored. Sources: World Bank Open Data and IMF DataMapper, both free and keyless.
       </p>
     </div>
   )

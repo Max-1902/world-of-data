@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { POLICY, INTERVAL_RECENT, coverageLabel, headlineForecast } from './forecastPolicy'
+import { IMF_LEAD, POLICY, INTERVAL_RECENT, coverageLabel, headlineForecast, imfLead, leadLabel } from './forecastPolicy'
 import { arForecast, naiveForecast, type Pt } from './econAnalysis'
 
 const series = (ys: number[], x0 = 1970): Pt[] => ys.map((y, i) => ({ x: x0 + i, y }))
@@ -66,4 +66,22 @@ describe('forecast policy', () => {
   it('is null when not even a naive forecast is possible', () => {
     expect(headlineForecast('FP.CPI.TOTL.ZG', series([1]), 3)).toBeNull()
   })
+})
+
+describe('imfLead', () => {
+  const own = headlineForecast('NY.GDP.MKTP.KD.ZG', series(Array.from({ length: 40 }, (_, i) => 2 + Math.sin(i))), 3)!.forecast
+  const imf = own.points.map((p, i) => ({ year: p.year, value: 1 + i }))
+
+  it("centres the measured range on the IMF's figures", () => {
+    const l = imfLead('NY.GDP.MKTP.KD.ZG', own, imf)!
+    expect(l.points.map(p => p.value)).toEqual([1, 2, 3])
+    l.points.forEach((p, i) => expect(p.hi - p.lo).toBeCloseTo((own.points[i].hi - own.points[i].lo) * IMF_LEAD['NY.GDP.MKTP.KD.ZG'].scale[i], 10))
+    expect(leadLabel(l, 3)).toBe('range (held 86.3% of outcomes since 2016)')
+  })
+
+  it('does not lead for unemployment, which failed the test, or when a year has no IMF figure', () => {
+    expect(imfLead('SL.UEM.TOTL.ZS', own, imf)).toBeNull()
+    expect(imfLead('NY.GDP.MKTP.KD.ZG', own, imf.slice(0, 2))).toBeNull()
+  })
+
 })

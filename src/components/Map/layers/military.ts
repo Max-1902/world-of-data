@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import mapboxgl from 'mapbox-gl'
-import { MILITARY_FACILITIES, FACILITY_COLORS, FACILITY_LABELS } from '../../../services/military'
+import { CHECK_NOTE, MILITARY_CHECKED, MILITARY_FACILITIES, FACILITY_COLORS, FACILITY_LABELS } from '../../../services/military'
 import type { LayerCtx } from './types'
 import type { MapHandle, MapViewProps } from '../types'
 import { markFeatureClick } from './countryClick'
@@ -54,11 +54,10 @@ export function addMilitaryLayers(map: mapboxgl.Map, ctx: LayerCtx): void {
       <div style="display:flex;gap:8px;margin-bottom:6px;font-size:10px;">
         <span style="color:var(--text2);">⚑ <b style="color:var(--text1)">${p.operator}</b></span>
         <span style="color:var(--text2);">◉ <b style="color:var(--blue)">${p.host}</b></span>
-        ${p.personnel ? `<span style="color:var(--text2);">☰ <b style="color:var(--blue)">${Number(p.personnel).toLocaleString()}</b></span>` : ''}
       </div>
       <div style="font-size:11px;color:var(--text2);line-height:1.55;margin-bottom:6px;">${p.notes}</div>
-      ${p.nuclear ? `<div style="font-size:10px;color:var(--red);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);background:var(--red-soft);padding:2px 6px;display:inline-flex;align-items:center;gap:4px;">☢ NUCLEAR-CAPABLE / NUCLEAR WEAPONS STORAGE</div>` : ''}
-      ${p.since ? `<div style="margin-top:4px;font-size:10px;color:var(--text3);">Established: ${p.since} · ${String(p.status||'').toUpperCase()}</div>` : ''}
+      ${p.nuclear ? `<div style="font-size:10px;color:var(--red);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);background:var(--red-soft);padding:2px 6px;display:inline-flex;align-items:center;gap:4px;">☢ NUCLEAR WEAPONS ROLE, PER THE CITED ARTICLE</div>` : ''}
+      <div style="margin-top:4px;font-size:10px;color:var(--text3);">${String(p.status || '').toUpperCase()} · <a href="${p.url}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Record</a>, checked ${MILITARY_CHECKED}</div>
     </div>`
     if (popupRef.current) popupRef.current.remove()
     popupRef.current = new mapboxgl.Popup({ maxWidth: '310px', className: 'cy-popup' })
@@ -94,11 +93,10 @@ export function useMilitaryData({ mapRef, layersReadyRef, mapReady }: MapHandle,
         shape:     shapeFor(Object.keys(FACILITY_COLORS), f.type),
         operator:  f.operator,
         host:      f.host,
-        personnel: f.personnel ?? null,
         status:    f.status,
-        notes:     f.notes,
+        notes:     [f.notes && `${f.notes}.`, CHECK_NOTE[f.check]].filter(Boolean).join(' '),
         nuclear:   f.nuclear ?? false,
-        since:     f.since ?? null,
+        url:       f.url,
       },
     }))
     src.setData({ type: 'FeatureCollection', features })

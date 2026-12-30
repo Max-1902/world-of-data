@@ -1,6 +1,6 @@
 # World of Data
 
-An economic outlook dashboard. It forecasts GDP growth for 217 economies, tests every forecast against a naive baseline and the IMF, and traces how a shock spreads through sourced trade links. A map, country pages and an AI analyst sit on top of the same data.
+An economic outlook dashboard that answers three questions: where is an economy heading, how far can that forecast be trusted, and who gets hurt if something breaks? It covers GDP growth, inflation and unemployment for 217 economies, shows whichever forecast was more accurate when tested, and traces shocks through sourced trade links. Country pages, a map and an AI analyst use the same data. Risk, security, infrastructure and news are there as background; none of it feeds a forecast.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![React](https://img.shields.io/badge/React-18-61dafb) ![Mapbox](https://img.shields.io/badge/Mapbox_GL-v3-000000) ![Vite](https://img.shields.io/badge/Vite-6-646cff)
 
@@ -20,7 +20,9 @@ Statistical projections with the backtest that decides whether each is shown. No
 
 ![Forecasts: Germany's real GDP growth since 2000 with the AR(2) forecast, the naive baseline, the IMF's projection and a 95% interval labelled with the coverage it achieved](docs/screenshots/02-forecast.png)
 
-**GDP, inflation and unemployment for 217 economies.** The model for each series was picked by a rolling-origin backtest across every World Bank economy. AR(2) won for GDP growth: 8% below "no change" one year ahead on average, though in no single economy was the gain statistically significant after correcting for testing many countries, and the IMF still beats it in 142 of 185 economies. For inflation and unemployment no model tested beat "no change", so that is what is shown. Intervals were calibrated on forecasts made before 2010, and the label states what they held since. Each card also backtests the model on the selected country and says when it doesn't win.
+**GDP, inflation and unemployment for 217 economies.** The model for each series was picked by a rolling-origin backtest across every World Bank economy. AR(2) won for GDP growth: 8% below "no change" one year ahead on average, though in no single economy was the gain statistically significant after correcting for testing many countries, and the IMF still beats it in 142 of 185 economies. For inflation and unemployment no model tested beat "no change", so the app's own model for those is "no change". Intervals were calibrated on forecasts made before 2010, and the label states what they held since. Each card also backtests the model on the selected country and says when it doesn't win.
+
+**Where the IMF leads.** For GDP growth and inflation the headline is the IMF's projection, not this app's model, because it was more accurate in a [test fixed in advance](docs/imf-combination-protocol.md). One year ahead its error was 38% lower for growth (lower in 167 of 182 economies) and 41% lower for inflation (122 of 132), on forecasts made from data to 2007–2024. For unemployment it failed the test, so "no change" stays. The app adds what the IMF doesn't publish: a range sized from past errors. For growth that range held 93.5% of outcomes one year ahead but only 86.3% three years ahead, and the label says so. The app's own model stays beside it and keeps being scored. [Results](docs/imf-combination-results.md).
 
 | | |
 |---|---|
@@ -82,7 +84,7 @@ flowchart LR
 
 There is no database and no application server. State lives in the browser. A few small functions in `api/` keep API keys off the client and add CORS headers where a source has none. Every data source is free. Where a key is needed, it is on the provider's free tier.
 
-Curated datasets (military sites, energy sites, sanctions, …) are entered by hand from named sources. [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md) lists each source and what has been re-verified. Architecture and conventions are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Curated datasets (energy sites, sanctions, …) are entered by hand from named sources. Each of the 252 military sites is checked against, and links to, a public record; 55 of the previous 307 were removed as closed, duplicated or unconfirmed. [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md) lists each source and what has been re-verified. Architecture and conventions are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Run it
 

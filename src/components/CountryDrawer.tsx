@@ -131,11 +131,6 @@ export default function CountryDrawer({ country, crises, flights, earthquakes, f
                 ))
               }
             </div>
-            {milBases.some(b => b.personnel) && (
-              <div style={{ fontSize: 10, color: 'var(--text3)', marginTop: 2 }}>
-                ~{fmt(milBases.reduce((s, b) => s + (b.personnel ?? 0), 0))} total personnel
-              </div>
-            )}
           </Section>
         )}
 
