@@ -4,7 +4,7 @@
 
 First live run: 2026-12-30, on the free default model. 3 of 12 questions passed every check. See [the results](analyst-benchmark-results.md), including which failures come from the model, the data tool and the checks themselves.
 
-Changed since that run, and not yet measured by a new one: the data tool now accepts the indicator names it had refused, and the number check no longer flags the difference between two fetched figures on the same line. The second change alters the scoring, so a new score is not directly comparable with 3 of 12.
+Changed since that run, and not yet measured by a new one: the data tool now accepts the indicator names it had refused and the World Bank's official titles, refuses a name it only partly matches instead of returning a different series ("GDP" had returned GDP growth), and names similar entries when it refuses; and the number check no longer flags the difference between two fetched figures on the same line. The last change alters the scoring, so a new score is not directly comparable with 3 of 12.
 
 ## Run it
 

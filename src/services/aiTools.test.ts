@@ -188,6 +188,37 @@ describe('catalogue and formatting', () => {
     expect(_test.findIndicator('military spending')?.id).toBeTruthy()
   })
 
+  it('never answers with a different series than the one asked for', async () => {
+    const { _test } = await load()
+    for (const [q, id] of [
+      ['GDP', 'NY.GDP.MKTP.CD'], ['real GDP', 'NY.GDP.MKTP.KD'], ['GDP per capita (constant 2015 US$)', 'NY.GDP.PCAP.KD'], ['consumer price index', 'FP.CPI.TOTL.ZG'],
+      ['Exports of goods and services (% of GDP)', 'NE.EXP.GNFS.ZS'], ['Exports of goods and services (annual % growth)', 'NE.EXP.GNFS.KD.ZG'],
+      ['CO₂ emissions per capita', 'EN.GHG.CO2.PC.CE.AR5'], ['manufacturing value added', 'NV.IND.MANF.ZS'], ['School enrollment, primary', 'SE.PRM.ENRR'],
+    ]) expect(_test.findSeries(q)?.id, q).toBe(id)
+    // these used to return household consumption, energy use, fertility and an income share
+    for (const q of ['house prices', 'oil prices', 'birth rate', 'national income', 'total']) expect(_test.findSeries(q), q).toBeNull()
+    // … and these an agriculture index, life expectancy, terrorism deaths, and levels in US$ or per head of something else
+    for (const q of ['public spending', 'birth rate', 'death rate', 'GDP per capita growth', 'GNI per capita', 'Exports of goods and services (% of GDP)']) expect(_test.findIndicator(q), q).toBeNull()
+  })
+
+  it('finds every catalogue entry by its own label and by its official World Bank title', async () => {
+    const { _test } = await load()
+    const { ALL_SERIES } = await import('./countryLookup')
+    const { WDI_NAMES } = await import('./wdiNames')
+    const { INDICATORS } = await import('./countryIndicators')
+    for (const s of ALL_SERIES) expect(_test.findSeries(s.short)?.id, s.short).toBe(s.id)
+    for (const [id, name] of Object.entries(WDI_NAMES)) expect(_test.findSeries(name)?.id, name).toBe(id)
+    for (const i of INDICATORS) expect(_test.findIndicator(i.label)?.id, i.label).toBe(i.id)
+  })
+
+  it('names similar entries when it refuses an indicator', async () => {
+    const { runTool } = await load()
+    const r = await runTool({ tool: 'series', args: ['Germany', 'government spending'], raw: '[DATA:series|Germany|government spending]' }, 'R1', { crises: [], flights: [], trajectories: [] })
+    expect(r.ok).toBe(false)
+    expect(r.text).toContain('Government consumption (% GDP)')
+    expect(r.text).toContain('[DATA:catalog]')
+  })
+
   it('formats results with ids, sources and a chartable marker, and says when requests were dropped', async () => {
     const { formatToolResults } = await load()
     const txt = formatToolResults([

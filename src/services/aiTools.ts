@@ -14,6 +14,7 @@ import { isBaseline, type TrajectoryEntry } from '../utils/trajectory'
 import { resolveISO2, isDisputedPlace } from './worldbank'
 import { sameCountry, mentionsCountry } from '../utils/countryBrief'
 import { ALL_SERIES, SERIES_BY_ID, CATEGORIES, formatValue, fetchSeriesForCountries, fetchCountryDataset, pointsOf, type WbSeriesMeta } from './countryLookup'
+import { WDI_NAMES } from './wdiNames'
 import { INDICATORS, INDICATOR_BY_ID, fetchIndicatorAll, type IndicatorMeta } from './countryIndicators'
 import { fetchEarthquakes } from './earthquakes'
 import { fetchWildfires } from './wildfires'
@@ -144,14 +145,22 @@ const n2 = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-US')
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 const DAY = 86_400_000
 
-const SYNONYM: Record<string, string> = { gov: 'government', govt: 'government', public: 'government', jobless: 'unemployment' }
-const words = (s: string) => s.toLowerCase().replace(/foreign direct investment/g, 'fdi').replace(/[^a-z0-9%$ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1).map(w => SYNONYM[w] ?? w)
+const SYNONYM: Record<string, string> = { gov: 'government', govt: 'government', public: 'government', jobless: 'unemployment', labor: 'labour', expenditure: 'spending', enrollment: 'enrolment', homicide: 'homicides' }
+/** Everyday and official World Bank wordings that differ from this app's shorter labels. Applied to query and label alike. */
+const PHRASES: [RegExp, string][] = [
+  [/₂/g, '2'], [/foreign direct investment/g, 'fdi'], [/net inflows/g, 'inflows'],
+  [/consumer price index|consumer prices?|\bcpi\b/g, 'inflation'], [/real gdp growth/g, 'gdp growth'], [/constant \d{4}/g, 'constant'],
+  [/of goods and services|value added|at birth|forestry,? and fishing/g, ' '], [/current account balance/g, 'current account'],
+]
+const words = (s: string) => PHRASES.reduce((t, [re, to]) => t.replace(re, to), s.toLowerCase()).replace(/[^a-z0-9%$ ]+/g, ' ').split(/\s+/).filter(w => w.length > 1).map(w => SYNONYM[w] ?? w)
 /** Words of the World Bank's official series names that say how a figure is expressed, not which one it is. */
-const FILLER = new Set(['rate', 'total', 'annual', 'percent', 'percentage', 'of', 'as', 'the', 'an', 'in', 'to', 'by', 'share', 'consumer', 'prices', 'cpi', 'level', 'levels', 'value', 'latest', 'average', 'national', 'modeled', 'ilo', 'estimate', 'real'])
-const content = (ws: string[]) => { const c = ws.filter(w => !FILLER.has(w)); return c.length ? c : ws }
+const FILLER = new Set(['rate', 'total', 'annual', 'percent', 'percentage', 'of', 'as', 'the', 'an', 'in', 'to', 'by', 'and', 'share', 'level', 'levels', 'value', 'latest', 'current', 'modeled', 'ilo', 'estimate', 'personal', 'intentional'])
+const content = (ws: string[]) => ws.filter(w => !FILLER.has(w))
+/** "export" finds "exports" and "unemploy" finds "unemployment", but "house" must not find "household consumption". */
+const sameWord = (w: string, t: string) => t === w || (w.length >= 4 && t.startsWith(w) && t.length - w.length <= 4 && t !== 'household')
 
-/** Best catalogue match for free text by word overlap; an exact id always wins. */
-function bestMatch<T>(query: string, items: T[], id: (t: T) => string, text: (t: T) => string): T | null {
+/** Best catalogue match for free text by word overlap, at least `min` of the query's words; an exact id always wins. */
+function bestMatch<T>(query: string, items: T[], id: (t: T) => string, text: (t: T) => string, min = 0.5): T | null {
   const q = query.trim()
   const exact = items.find(i => id(i).toLowerCase() === q.toLowerCase())
   if (exact) return exact
@@ -160,17 +169,68 @@ function bestMatch<T>(query: string, items: T[], id: (t: T) => string, text: (t:
   let best: { item: T; score: number } | null = null
   for (const it of items) {
     const tw = words(text(it))
-    const hits = qw.filter(w => tw.some(t => t === w || (w.length >= 4 && t.startsWith(w)))).length
+    const hits = qw.filter(w => tw.some(t => sameWord(w, t))).length
     const score = hits / qw.length - tw.length * 0.001 // tie-break: the shorter, more specific label
     if (hits && (!best || score > best.score)) best = { item: it, score }
   }
-  return best && best.score >= 0.5 ? best.item : null
+  return best && best.score >= min ? best.item : null
 }
 
-/** As written first; failing that, without its unit in brackets ("… (% of total labor force) (modeled ILO estimate)"). */
-const match = <T>(q: string, find: (q: string) => T | null): T | null => find(q) ?? find(q.replace(/\([^)]*\)/g, ' '))
-const findSeries = (q: string): WbSeriesMeta | null => match(q, x => bestMatch(x, ALL_SERIES, s => s.id, s => s.short))
-const findIndicator = (q: string): IndicatorMeta | null => match(q, x => bestMatch(x, INDICATORS, i => i.id, i => `${i.label} ${i.short}`))
+/** Names whose word overlap points at the wrong series. `null` = not in the catalogue, whatever it resembles. */
+const NAMED: Record<string, { series: string | null; rank?: null }> = {
+  gdp: { series: 'NY.GDP.MKTP.CD' }, 'nominal gdp': { series: 'NY.GDP.MKTP.CD' }, 'real gdp': { series: 'NY.GDP.MKTP.KD', rank: null },
+  'co2 emissions per capita': { series: 'EN.GHG.CO2.PC.CE.AR5', rank: null },
+  'birth rate': { series: null, rank: null }, 'death rate': { series: null, rank: null },
+}
+const namedKey = (q: string) => q.toLowerCase().replace(/₂/g, '2').replace(/\s+/g, ' ').trim()
+
+/** Official World Bank titles, in full and without the unit in brackets where that is still unambiguous. */
+const OFFICIAL = new Map<string, string>()
+{
+  const short = new Map<string, string[]>()
+  for (const [id, name] of Object.entries(WDI_NAMES)) {
+    OFFICIAL.set(namedKey(name), id)
+    const k = namedKey(name.replace(/\([^)]*\)/g, ' '))
+    short.set(k, [...(short.get(k) ?? []), id])
+  }
+  for (const [k, ids] of short) if (ids.length === 1 && !OFFICIAL.has(k)) OFFICIAL.set(k, ids[0])
+}
+
+/**
+ * An indicator is only matched when every meaningful word of the request is in its label: a partial match returned a
+ * different figure under a real source ("house prices" gave household consumption). As written first; failing that,
+ * without its unit in brackets ("… (% of total labor force) (modeled ILO estimate)"), unless that unit is a basis
+ * (share of GDP, constant prices, growth) the match does not have.
+ */
+function matchIndicator<T>(q: string, items: T[], id: (t: T) => string, text: (t: T) => string): T | null {
+  const full = bestMatch(q, items, id, text, 0.9)
+  if (full) return full
+  const units = (q.match(/\([^)]*\)/g) ?? []).join(' ').toLowerCase()
+  if (!units) return null
+  const m = bestMatch(q.replace(/\([^)]*\)/g, ' '), items, id, text, 0.9)
+  if (!m) return null
+  const label = text(m).toLowerCase()
+  return ['gdp', 'gni', 'constant', 'growth'].some(b => units.includes(b) && !label.includes(b)) ? null : m
+}
+const seriesText = (s: WbSeriesMeta) => s.short
+// the agriculture index mentions government spending in its label but does not measure it
+const rankText = (i: IndicatorMeta) => `${i.label.replace('(government spending)', '')} ${i.short}`
+const findSeries = (q: string): WbSeriesMeta | null => {
+  const official = OFFICIAL.get(namedKey(q))
+  if (official) return SERIES_BY_ID.get(official) ?? null
+  const n = NAMED[namedKey(q)]
+  return n ? (n.series ? SERIES_BY_ID.get(n.series) ?? null : null) : matchIndicator(q, ALL_SERIES, s => s.id, seriesText)
+}
+const findIndicator = (q: string): IndicatorMeta | null =>
+  NAMED[namedKey(q)]?.rank === null ? null : matchIndicator(q, INDICATORS, i => i.id, rankText)
+
+/** A refusal that names the nearest entries, so the model can correct the request instead of giving up. */
+function unknownIndicator(q: string | undefined, labels: string[]): ToolError {
+  const qw = content(words(q ?? ''))
+  const near = labels.map(l => { const tw = words(l); return { l, hits: qw.filter(w => tw.some(t => sameWord(w, t))).length } })
+    .filter(x => x.hits).sort((a, b) => b.hits - a.hits).slice(0, 5).map(x => x.l)
+  return new ToolError(`unknown indicator "${q ?? ''}" — ${near.length ? `similar names, which may measure something else: ${near.join('; ')}. Or ` : ''}request [DATA:catalog] for the list`)
+}
 
 const clip = (s: string, max = MAX_TEXT) => (s.length > max ? s.slice(0, max - 20) + '\n… (truncated)' : s)
 
@@ -458,7 +518,7 @@ const TOOLS: ToolDef[] = [
       const countries = (args[0] ?? '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 5).map(needCountry)
       if (!countries.length) throw new ToolError('at least one country is required')
       const meta = findSeries(args[1] ?? '')
-      if (!meta) throw new ToolError(`unknown indicator "${args[1] ?? ''}" — request [DATA:catalog] for the list`)
+      if (!meta) throw unknownIndicator(args[1], ALL_SERIES.map(s => s.short))
       const from = Math.max(1960, Math.min(new Date().getUTCFullYear() - 3, Number(args[2]) || 2000))
       const data = await fetchSeriesForCountries(countries.map(c => c.iso2), meta.id, from)
       const lines: string[] = []
@@ -487,7 +547,7 @@ const TOOLS: ToolDef[] = [
     async run(args) {
       const c = needCountry(args[0])
       const meta = findSeries(args[1] ?? '')
-      if (!meta) throw new ToolError(`unknown indicator "${args[1] ?? ''}" — request [DATA:catalog] for the list`)
+      if (!meta) throw unknownIndicator(args[1], ALL_SERIES.map(s => s.short))
       const pts: Pt[] = (await fetchSeriesForCountries([c.iso2], meta.id, 1960))[c.iso2]?.points ?? []
       const hf = headlineForecast(meta.id, pts, 3)
       if (!hf?.ar) throw new ToolError(`too little unbroken history of ${meta.short} for ${c.name} to fit a forecast`)
@@ -541,7 +601,7 @@ const TOOLS: ToolDef[] = [
     describe: 'Rank all countries on one indicator (latest value since 2010), e.g. [DATA:rank|military spending|top|15].',
     async run(args) {
       const meta = findIndicator(args[0] ?? '')
-      if (!meta) throw new ToolError(`unknown indicator "${args[0] ?? ''}" — request [DATA:catalog] for the list`)
+      if (!meta) throw unknownIndicator(args[0], INDICATORS.map(i => i.label))
       const rows = await fetchIndicatorAll(meta.id)
       if (!rows.length) throw new ToolError(`${meta.source} returned no values for ${meta.label}`)
       const bottom = /^bottom|lowest|least/i.test(args[1] ?? '')
