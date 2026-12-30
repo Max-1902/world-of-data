@@ -91,6 +91,16 @@ function TrackBlock({ seriesKey, records: own, series, unit, since }: { seriesKe
   const kept = useMemo(() => ledger?.records.filter(r => r.key === seriesKey) ?? [], [ledger, seriesKey])
   const records = useMemo(() => mergeRecords(kept, own), [kept, own])
   const scored = scoreRecords(records, series)
+  const baselineErrors = scored.flatMap(row => {
+    const record = records.find(r => r.issued === row.issued && r.points.some(p => p.year === row.year))
+    const last = record?.tail.at(-1)?.value
+    return last === undefined ? [] : [Math.abs(row.actual - last)]
+  })
+  const mae = (values: number[]) => values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null
+  const modelMae = mae(scored.map(row => Math.abs(row.actual - row.forecast)))
+  const baselineMae = mae(baselineErrors)
+  const imfRows = scored.filter(row => row.imf)
+  const imfMae = mae(imfRows.map(row => Math.abs(row.actual - row.imf!.value)))
   const first = records[0]?.issued ?? since
   const where = kept.length ? 'the committed G20 ledger and this device' : 'this device only'
   return (
@@ -110,6 +120,7 @@ function TrackBlock({ seriesKey, records: own, series, unit, since }: { seriesKe
               ))}</tbody>
             </table></div>
             <p className="viz-verdict">{scored.filter(r => r.inside).length} of {scored.length} outcomes fell inside our interval. Recorded from {where}, so this is still a small record, not a validation.</p>
+            <p className="viz-verdict">Mean absolute error across these recorded outcomes: our forecast {modelMae!.toFixed(2)}{unit}{baselineMae === null ? '' : ` · repeat-last-value baseline ${baselineMae.toFixed(2)}${unit}`}{imfMae === null ? '' : ` · IMF as published then ${imfMae.toFixed(2)}${unit} (${imfRows.length} outcomes)`}. Smaller is closer; forecasts may cover different years and horizons.</p>
           </>}
     </div>
   )

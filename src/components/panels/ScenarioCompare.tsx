@@ -41,9 +41,15 @@ export function ScenarioCompare({ scenarios, gdp, onLoad, onRemove }: {
   }), [picked.map(s => s.id).join('\n'), gdp])
   const economies = useMemo(() => {
     const names = new Map(columns.flatMap(c => [...c.rows.values()].map(r => [r.iso2, r.name] as const)))
-    return [...names].map(([iso2, name]) => ({ iso2, name, max: Math.max(...columns.map(c => magnitude(shown(c.rows.get(iso2))))) }))
+    return [...names].map(([iso2, name]) => {
+      const values = columns.map(c => magnitude(shown(c.rows.get(iso2))))
+      return { iso2, name, max: Math.max(...values), spread: Math.max(...values) - Math.min(...values) }
+    })
       .sort((a, b) => b.max - a.max || a.name.localeCompare(b.name))
   }, [columns])
+  const biggestSpread = columns.length > 1 && columns.every(c => c.s.size !== undefined)
+    ? [...economies].sort((a, b) => b.spread - a.spread)[0]
+    : null
 
   function toggle(id: string) {
     const next = new Set(off)
@@ -76,6 +82,7 @@ export function ScenarioCompare({ scenarios, gdp, onLoad, onRemove }: {
         ))}
       </ul>
       {columns.length > 0 && <>
+        {biggestSpread && <p className="viz-verdict">The largest difference between these assumptions is for <b>{biggestSpread.name}</b>: the estimated impact ranges differ by {biggestSpread.spread.toFixed(2)} pp of GDP. This compares the displayed first-order estimates; it does not combine the shocks.</p>}
         <div className="viz-table-wrap ex-table-wrap">
           <table className="viz-table">
             <thead><tr><th scope="col">Economy</th>{columns.map(c => <th scope="col" key={c.s.id}>{scenarioLabel(c.s)}{c.s.size === undefined && (c.s.kind === 'oil' ? ' (net fuel trade)' : ' (exposure)')}</th>)}</tr></thead>

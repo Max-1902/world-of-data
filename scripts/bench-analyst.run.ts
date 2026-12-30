@@ -6,7 +6,7 @@
  * the OpenRouter key in .env (and the proxy refuses it unless OPENROUTER_ALLOWED_MODELS allows it).
  *
  *   npm run dev                                           # another terminal: serves /api/*
- *   BENCH_OUT=docs/analyst-benchmark.md npm run bench:analyst
+ *   BENCH_OUT=docs/analyst-benchmark-results.md npm run bench:analyst
  *
  * Optional: BENCH_MODEL=<openrouter id>, BENCH_ONLY=<question-id,question-id>, BENCH_BASE=<dev server URL>.
  * It runs under Vitest only to get Vite's `import.meta.env`, which the services read.
@@ -25,10 +25,10 @@ const OUT = process.env.BENCH_OUT
 const MODEL = process.env.BENCH_MODEL || DEFAULT_MODEL
 const ONLY = (process.env.BENCH_ONLY ?? '').split(',').map(s => s.trim()).filter(Boolean)
 // The services call relative URLs (/api/...), which a browser resolves against the page; here, against the dev server.
-const BASE = process.env.BENCH_BASE ?? 'http://localhost:5173'
+const BASE = process.env.BENCH_BASE ?? 'http://localhost:3000'
 
 it('runs the analyst benchmark', async () => {
-  if (!OUT) throw new Error('set BENCH_OUT to the markdown file to write, e.g. BENCH_OUT=docs/analyst-benchmark.md')
+  if (!OUT) throw new Error('set BENCH_OUT to the markdown file to write, e.g. BENCH_OUT=docs/analyst-benchmark-results.md')
   const questions = ONLY.length ? BENCH_QUESTIONS.filter(q => ONLY.includes(q.id)) : BENCH_QUESTIONS
   if (!questions.length) throw new Error(`no benchmark question matches ${ONLY.join(', ')}`)
 

@@ -41,6 +41,7 @@ import { setAnalystDraft } from './utils/analystDraft'
 import { GROUP_ORDER, PANEL_MAP, layersForGroup } from './panels/registry'
 import { decodeHash, encodeHash, enabledLayers, isViewMode, layersToPanelState, type DecodedState } from './utils/urlState'
 import { MAPBOX_TOKEN } from './runtimeEnv'
+import GettingStarted from './components/GettingStarted'
 
 // Rarely-open surfaces: keep their code (and the datasets CountryDrawer pulls in) out of the first load.
 const SettingsModal = lazy(() => import('./components/SettingsModal'))
@@ -110,6 +111,10 @@ function loadGroup(): PanelGroup {
 }
 
 export default function App() {
+  const [guideOpen, setGuideOpen] = useState(() => {
+    try { return !localStorage.getItem('ws-guide-seen') && !readHash().group && !readHash().country } catch { return false }
+  })
+  const closeGuide = useCallback(() => { try { localStorage.setItem('ws-guide-seen', '1') } catch {}; setGuideOpen(false) }, [])
   const [navOpen, setNavOpen] = useState(false)
   // the home map's country colouring has its own switch, so its × closes it without touching the full map's layers
   const [homeColouring, setHomeColouring] = useState(true)
@@ -452,6 +457,8 @@ export default function App() {
           onMenu={() => setNavOpen(v => !v)}
           menuOpen={navOpen}
           savedActive={!isHome && !isMapPage && !selectedCountry && activeGroup === 'overview' && dockSection === 'yours'}
+          sourcePanels={[...PANEL_MAP.values()]}
+          onHelp={() => setGuideOpen(true)}
         />
 
         <div className="dashboard-shell">
@@ -529,6 +536,7 @@ export default function App() {
         </div>
 
         <AlertToasts onSelectCountry={selectCountry} />
+        <GettingStarted open={guideOpen} onClose={closeGuide} onHome={goHome} onOpenPanel={openPanel} />
         <Suspense fallback={null}>
           <SettingsModal
             open={settingsOpen}

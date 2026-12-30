@@ -1425,6 +1425,20 @@ body.pw-tearing, body.pw-tearing * { cursor: copy !important; }
 .source-health-state { flex: 0 0 auto; font: 700 8.5px 'Inter', -apple-system, sans-serif; letter-spacing: .04em; margin-top: 2px; }
 .source-health-empty, .source-health-foot { padding: 6px 12px; font-size: 10px; color: var(--text3); }
 .source-health-foot { border-top: 1px solid var(--border); font-size: 9px; }
+.guide-scrim { position: fixed; inset: 0; z-index: 2100; display: grid; place-items: center; padding: 20px; background: rgba(3, 8, 15, .72); backdrop-filter: blur(7px); }
+.guide-dialog { position: relative; width: min(680px, 100%); max-height: min(90vh, 800px); overflow: auto; padding: 28px; color: var(--text1); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 80px rgba(0,0,0,.4); }
+.guide-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 32px; height: 32px; color: var(--text2); background: transparent; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.guide-kicker { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.guide-dialog h2 { margin: 8px 40px 5px 0; font-size: clamp(22px, 4vw, 29px); letter-spacing: -.035em; }
+.guide-intro { margin: 0 0 20px; color: var(--text2); font-size: 12px; line-height: 1.6; }
+.guide-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.guide-step { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface2); }
+.guide-icon { flex: 0 0 30px; display: grid; place-items: center; width: 30px; height: 30px; color: var(--accent); background: var(--accent-soft); border-radius: 8px; }
+.guide-step h3 { margin: 1px 0 4px; font-size: 12px; }
+.guide-step p { min-height: 38px; margin: 0 0 10px; color: var(--text2); font-size: 10px; line-height: 1.5; }
+.guide-step .cy-btn { min-height: 27px; font-size: 10px; }
+.guide-done { margin-top: 15px; padding: 8px 13px; color: var(--text2); background: transparent; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; }
+@media (max-width: 560px) { .guide-dialog { padding: 22px 16px; } .guide-steps { grid-template-columns: 1fr; } .guide-step p { min-height: 0; } }
 
 /* ── Watchlist: chips + alert toasts ────────────────────────────────────────── */
 .watch-chip { display: inline-flex; align-items: center; background: var(--accent-soft); border-radius: var(--r-pill); }

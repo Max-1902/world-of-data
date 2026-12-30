@@ -1,4 +1,4 @@
-import { Bookmark, Globe2, Menu, Moon, RefreshCw, Settings2, Sun, X } from 'lucide-react'
+import { Bookmark, CircleHelp, Globe2, Menu, Moon, RefreshCw, Settings2, Sun, X } from 'lucide-react'
 import type { MapViewMode, PanelState } from '../types'
 import SmartSearch from './SmartSearch'
 import SourceHealth from './SourceHealth'
@@ -23,9 +23,11 @@ interface Props {
   menuOpen?: boolean
   /** the Saved page is showing (the sidebar's Saved entry is the destination; this button is its shortcut) */
   savedActive?: boolean
+  sourcePanels?: readonly { title: string; sources: readonly (string | { name: string; asOf?: string })[] }[]
+  onHelp?: () => void
 }
 
-export default function TopBar({ onViewMode, searchQuery, onSearch, onOpenPanel, onOpenLibrary, onToggleLayer, onColorCountries, onSettingsOpen, onReloadAll, reloading, onHome, onMenu, menuOpen = false, savedActive = false }: Props) {
+export default function TopBar({ onViewMode, searchQuery, onSearch, onOpenPanel, onOpenLibrary, onToggleLayer, onColorCountries, onSettingsOpen, onReloadAll, reloading, onHome, onMenu, menuOpen = false, savedActive = false, sourcePanels = [], onHelp }: Props) {
   const unread = useWatchlist().alerts.filter(a => !a.read).length
   const { theme, toggle: toggleTheme } = useTheme()
   const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
@@ -52,7 +54,8 @@ export default function TopBar({ onViewMode, searchQuery, onSearch, onOpenPanel,
         <kbd>⌘ K</kbd>
       </div>
       <div className="new-header-actions">
-        <SourceHealth />
+        <SourceHealth panels={sourcePanels} />
+        <button onClick={onHelp} className="new-icon-button" title="Getting started" aria-label="Getting started"><CircleHelp size={16} /></button>
         <button onClick={toggleTheme} className="new-icon-button" title={themeLabel} aria-label={themeLabel}>
           {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
         </button>
