@@ -57,6 +57,8 @@ describe('PredictionsPanel with the IMF benchmark and forecast memory', () => {
     m.fetchWeo.mockResolvedValue(null)
     render(<PredictionsPanel />)
     await waitFor(() => expect(screen.getAllByText(/IMF's figures could not be loaded/).length).toBe(3))
+    // remembered in an effect after the message renders, so wait for it
+    await waitFor(() => expect(m.remember).toHaveBeenCalled())
     expect((m.remember.mock.calls[0][0] as ForecastRecord).imf).toBeUndefined()
   })
 })
