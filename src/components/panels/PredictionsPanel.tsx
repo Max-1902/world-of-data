@@ -93,7 +93,7 @@ function TrackBlock({ seriesKey, records: own, series, unit, since }: { seriesKe
   const scored = scoreRecords(records, series)
   const baselineErrors = scored.flatMap(row => {
     const record = records.find(r => r.issued === row.issued && r.points.some(p => p.year === row.year))
-    const last = record?.tail.at(-1)?.value
+    const last = record?.tail[record.tail.length - 1]?.value
     return last === undefined ? [] : [Math.abs(row.actual - last)]
   })
   const mae = (values: number[]) => values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null
