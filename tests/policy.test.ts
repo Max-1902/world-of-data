@@ -15,7 +15,7 @@ function walk(dir: string, out: string[] = []): string[] {
     if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue
     const full = path.join(dir, name)
     if (statSync(full).isDirectory()) walk(full, out)
-    else out.push(full)
+    else out.push(full.split(path.sep).join('/')) // forward slashes on Windows too, so path patterns below match
   }
   return out
 }
