@@ -2,11 +2,11 @@
 
 ## Current status
 
-No live model run has been recorded yet. A run needs an OpenRouter API key available to the local `/api/openrouter` proxy. The workspace used for this report does not have `OPENROUTER_API_KEY` configured, so there are no scores to publish.
+First live run: 2026-12-30, on the free default model. 3 of 12 questions passed every check. See [the results](analyst-benchmark-results.md), including which failures come from the model, the data tool and the checks themselves.
 
 ## Run it
 
-1. Put `OPENROUTER_API_KEY` in `.env` and start the app with `npm run dev`.
+1. Put `OPENROUTER_KEY` in `.env` and start the app with `npm run dev`.
 2. In another terminal, run:
 
    ```bash
@@ -17,6 +17,6 @@ The runner uses the default free model and the local server at `http://localhost
 
 ## How to read the scorecard
 
-The twelve questions check for specific failure classes: whether an answer cites fetched results, uses time-aware data for change questions, keeps stated figures grounded in tool results, covers all requested countries, and names the requested period. A pass means those checks passed. It does not establish that the answer is correct, complete, or useful. Review failed answers directly before changing prompts or models; run more than once before treating a pattern as stable.
+The twelve questions check for specific failure classes: whether an answer cites fetched results, uses time-aware data for change questions, keeps stated figures grounded in tool results, covers all requested countries, and names the requested period. A pass means those checks passed. It does not establish that the answer is correct, complete, or useful. Set `BENCH_LOG=<file>.json` to keep every request, result and answer, and review failed answers directly before changing prompts or models; run more than once before treating a pattern as stable.
 
 The runner writes the model id and date with each scorecard. Keep past reports so changes can be compared over time. Do not treat results from different question sets as directly comparable.

@@ -8,7 +8,8 @@
  *   npm run dev                                           # another terminal: serves /api/*
  *   BENCH_OUT=docs/analyst-benchmark-results.md npm run bench:analyst
  *
- * Optional: BENCH_MODEL=<openrouter id>, BENCH_ONLY=<question-id,question-id>, BENCH_BASE=<dev server URL>.
+ * Optional: BENCH_MODEL=<openrouter id>, BENCH_ONLY=<question-id,question-id>, BENCH_BASE=<dev server URL>,
+ * BENCH_LOG=<json file> to keep every run (requests, results, answer, answering model) for reading the failures.
  * It runs under Vitest only to get Vite's `import.meta.env`, which the services read.
  *
  * The browser-only inputs are empty here: no crisis or flight data and both layers off, so questions about those are
@@ -22,6 +23,7 @@ import { buildDashboardContext, DEFAULT_MODEL, type DSMessage } from '../src/ser
 import { BENCH_QUESTIONS, renderReport, scoreRun, type BenchScore } from '../src/services/analystBench'
 
 const OUT = process.env.BENCH_OUT
+const LOG = process.env.BENCH_LOG
 const MODEL = process.env.BENCH_MODEL || DEFAULT_MODEL
 const ONLY = (process.env.BENCH_ONLY ?? '').split(',').map(s => s.trim()).filter(Boolean)
 // The services call relative URLs (/api/...), which a browser resolves against the page; here, against the dev server.
@@ -41,11 +43,13 @@ it('runs the analyst benchmark', async () => {
   const system: DSMessage = { role: 'system', content: prompt }
 
   const scores: BenchScore[] = []
+  const runs: unknown[] = []
   for (const q of questions) {
     process.stderr.write(`${q.id} … `)
     try {
       const run = await runAgent({ messages: [system, { role: 'user', content: q.question }], model: MODEL, ctx, maxRounds: profile.rounds, perRound: profile.perRound })
       const score = scoreRun(q, run)
+      runs.push({ id: q.id, question: q.question, ...run, checks: score.checks })
       scores.push(score)
       process.stderr.write(score.passed ? 'ok\n' : `failed: ${score.checks.filter(c => !c.pass).map(c => c.id).join(', ')}\n`)
     } catch (e) {
@@ -53,6 +57,7 @@ it('runs the analyst benchmark', async () => {
     }
   }
   if (scores.length < questions.length) process.stderr.write(`${questions.length - scores.length} question(s) errored and are missing from the report.\n`)
+  if (LOG) fs.writeFileSync(LOG, JSON.stringify(runs, null, 2))
   fs.writeFileSync(OUT, renderReport(scores, { model: MODEL, date: new Date().toISOString().slice(0, 10) }))
   process.stderr.write(`wrote ${OUT}\n`)
 })

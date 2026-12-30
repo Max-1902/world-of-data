@@ -4,6 +4,12 @@ An economic outlook dashboard. It forecasts GDP growth for 217 economies, tests 
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![React](https://img.shields.io/badge/React-18-61dafb) ![Mapbox](https://img.shields.io/badge/Mapbox_GL-v3-000000) ![Vite](https://img.shields.io/badge/Vite-6-646cff)
 
+**Try it:** [download the desktop app](https://github.com/Max-1902/world-of-data/releases/latest) for macOS, Windows or Linux (it asks for a free Mapbox token), or [run it from source](#run-it).
+
+![Demo of Shock Exposure: a 10% fall in what China buys, traced to the economies that sell to it, then an oil shock and a cut in graphite supply](docs/screenshots/00-shock-exposure.gif)
+
+*Who gets hurt if China buys less? The shock size is an assumption you set; the trade shares are reported data.*
+
 ![Outlook: where the world economy is heading, from the IMF's World Economic Outlook, with world, advanced and emerging growth since 2000](docs/screenshots/01-outlook.png)
 
 Every number is computed in the browser from public data. Each one is labelled as **observed** (as the source reports it), **statistical** (estimated, with its uncertainty) or **assumption** (set by the user or a scenario), and carries its source and year.
@@ -14,7 +20,7 @@ Statistical projections with the backtest that decides whether each is shown. No
 
 ![Forecasts: Germany's real GDP growth since 2000 with the AR(2) forecast, the naive baseline, the IMF's projection and a 95% interval labelled with the coverage it achieved](docs/screenshots/02-forecast.png)
 
-**GDP, inflation and unemployment for 217 economies.** The model for each series was picked by a rolling-origin backtest across every World Bank economy. AR(2) won for GDP growth: 8% below "no change" one year ahead on average, though the IMF still beats it in 142 of 185 economies. For inflation and unemployment no model tested beat "no change", so that is what is shown. Intervals were calibrated on forecasts made before 2010, and the label states what they held since. Each card also backtests the model on the selected country and says when it doesn't win.
+**GDP, inflation and unemployment for 217 economies.** The model for each series was picked by a rolling-origin backtest across every World Bank economy. AR(2) won for GDP growth: 8% below "no change" one year ahead on average, though in no single economy was the gain statistically significant after correcting for testing many countries, and the IMF still beats it in 142 of 185 economies. For inflation and unemployment no model tested beat "no change", so that is what is shown. Intervals were calibrated on forecasts made before 2010, and the label states what they held since. Each card also backtests the model on the selected country and says when it doesn't win.
 
 | | |
 |---|---|
@@ -27,7 +33,7 @@ Statistical projections with the backtest that decides whether each is shown. No
 
 ![Drivers: a backtest of six candidate indicators added to the GDP forecast, none of which improved it out of sample](docs/screenshots/05-drivers.png)
 
-**What drives growth.** Six candidate indicators (inflation, private credit, current account, unemployment, real interest rate, world growth) were each added to AR(2) and scored on forecasts the model had not seen. The pass bar was fixed before any accuracy was computed. None of the six passed, and the page says so. See [`docs/predictor-backtest-results.md`](docs/predictor-backtest-results.md).
+**What drives growth.** Six candidate indicators (inflation, private credit, current account, unemployment, real interest rate, world growth) were each added to AR(2) and scored on forecasts the model had not seen. The pass bar was fixed before any accuracy was computed. None of the six passed, and the page says so. Unemployment data starts too late for it to have been able to pass. Read the write-up, [I tested six growth indicators and none helped](docs/six-indicators-none-helped.md), or the [full results](docs/predictor-backtest-results.md).
 
 ![Shock exposure: a demand shock traced to the economies it reaches, each step labelled as observed data, a statistical estimate or an assumption](docs/screenshots/06-shock-exposure.png)
 
@@ -56,7 +62,7 @@ The analyst answers by requesting the dashboard's own data, not from memory. It 
 
 It runs on any OpenRouter model, and the default is a free one. A rule-based Watchlist sits beside the chat and flags countries whose conflict activity is unusually high for them, without a prompt.
 
-**Benchmark status:** the analyst's answers have not been measured in a live run yet. [`src/services/analystBench.ts`](src/services/analystBench.ts) scores twelve questions for known failure classes (answering a change question from levels, citing results never fetched, stating figures no result contains). These checks are a diagnostic, not a measure of truth or overall accuracy. See [`docs/analyst-benchmark.md`](docs/analyst-benchmark.md) for the run procedure and current status.
+**Benchmark status:** in its first live run (2026-12-30, one run on the free default model) the analyst passed every check on 3 of 12 questions. The [results](docs/analyst-benchmark-results.md) separate the causes: the data tool refusing ordinary indicator names, missing citations, and a grounding check that also flags correct arithmetic. Treat its answers as a starting point and check the cited data. The checks ([`src/services/analystBench.ts`](src/services/analystBench.ts)) look for known failure classes; they are not a measure of truth or overall accuracy.
 
 ## How it works
 
@@ -79,6 +85,10 @@ There is no database and no application server. State lives in the browser. A fe
 Curated datasets (military sites, energy sites, sanctions, …) are entered by hand from named sources. [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md) lists each source and what has been re-verified. Architecture and conventions are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Run it
+
+**Desktop app.** Get the installer from the [latest release](https://github.com/Max-1902/world-of-data/releases/latest). The builds are not signed with a paid certificate, so the first launch needs one extra step: on macOS, System Settings → Privacy & Security → **Open Anyway**; on Windows, **More info → Run anyway**. The app then asks for your keys. Only a free Mapbox token is required. Details are in [`desktop/README.md`](desktop/README.md).
+
+**From source.**
 
 ```bash
 npm install

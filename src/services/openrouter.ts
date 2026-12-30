@@ -13,15 +13,15 @@ export interface DSMessage {
 // OpenRouter's free-tier catalog rotates — these IDs are checked live against
 // GET /api/v1/models. If chat requests start 404ing again, the slugs below
 // have likely been retired; re-verify against that endpoint.
-// Ordered by expected answer quality, which is also the fallback order. The default is the one free model with
-// a measured record: in the 2026-10-16 grounding eval (23 questions × 2) Nemotron Super passed 40 of 46 and
-// LFM 2.6B, the previous default, 14 of 46, with no usable answer in 30. The Gemma and Omni order is by size only.
+// The first entry is the default and the rest are the fallback order. Checked live 2026-12-30: Nemotron Super 120B
+// (the previous default) and LFM 2.6B are no longer free and answer 404, so both were removed. The default is now the
+// larger model of the same family; its measured record is in docs/analyst-benchmark-results.md. The Gemma and Omni
+// order is by size only.
 export const FREE_MODELS: { id: string; label: string; ctx: string }[] = [
-  { id: 'nvidia/nemotron-3-super-120b-a12b:free',             label: 'Nemotron Super 120B', ctx: '32k' },
-  { id: 'google/gemma-4-31b-it:free',                         label: 'Gemma 4 31B',       ctx: '32k' },
-  { id: 'google/gemma-4-26b-a4b-it:free',                     label: 'Gemma 4 26B',       ctx: '32k' },
-  { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron Omni 30B', ctx: '32k' },
-  { id: 'liquid/lfm-2.5-2.6b:free',                           label: 'LFM 2.6B',          ctx: '32k' },
+  { id: 'nvidia/nemotron-3-ultra-550b-a55b:free',             label: 'Nemotron Ultra 550B', ctx: '1M' },
+  { id: 'google/gemma-4-31b-it:free',                         label: 'Gemma 4 31B',       ctx: '262k' },
+  { id: 'google/gemma-4-26b-a4b-it:free',                     label: 'Gemma 4 26B',       ctx: '262k' },
+  { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron Omni 30B', ctx: '256k' },
 ]
 export const DEFAULT_MODEL = FREE_MODELS[0].id
 

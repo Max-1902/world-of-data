@@ -109,9 +109,10 @@ describe('model catalogue and prompts', () => {
   it('default model is a listed free model', () => {
     expect(FREE_MODELS.map(m => m.id)).toContain(DEFAULT_MODEL)
   })
-  it('defaults to the free model with the best measured answers, not the 2.6B one that mostly returned nothing', () => {
-    expect(DEFAULT_MODEL).toBe('nvidia/nemotron-3-super-120b-a12b:free')
-    expect(FREE_MODELS[FREE_MODELS.length - 1].id).toBe('liquid/lfm-2.5-2.6b:free')
+  it('does not offer the free models OpenRouter has retired (404 as of 2026-12-30)', () => {
+    const ids = FREE_MODELS.map(m => m.id)
+    expect(ids).not.toContain('nvidia/nemotron-3-super-120b-a12b:free')
+    expect(ids).not.toContain('liquid/lfm-2.5-2.6b:free')
   })
   it('every model is free-tier, has a label, and ids are unique', () => {
     for (const m of FREE_MODELS) {
