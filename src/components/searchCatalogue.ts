@@ -22,7 +22,7 @@ export const PANEL_ALIASES: Record<string, string> = {
   nowcast: 'nowcast gdp quarter quarterly eurostat oecd industrial production europe eu us usa japan uk flash estimate',
   gasForecast: 'natural gas storage forecast injection withdrawal eia weekly bcf backtest prediction',
   economy: 'gdp world bank macro',
-  exposure: 'shock exposure contagion spillover dependence connect dots scenario chokepoint hormuz demand supply',
+  exposure: 'shock exposure contagion spillover dependence connect dots scenario chokepoint hormuz demand supply mineral critical minerals graphite rare earths lithium cobalt import dependence export controls',
   owid: 'trends our world in data',
   countryAnalytics: 'correlation compare indicators scatter',
   analytics: 'earthquakes wildfires hazards hex',

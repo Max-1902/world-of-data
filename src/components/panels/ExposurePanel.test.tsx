@@ -123,4 +123,31 @@ describe('ExposurePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Delete Demand from China/ }))
     expect(JSON.parse(localStorage.getItem('ws-scenarios')!)).toHaveLength(1)
   })
+
+  it('traces a mineral supply cut in amounts, without needing GDP, and maps the share', () => {
+    m.slice = { status: 'error', rows: [], error: 'HTTP 500' }
+    render(<ExposurePanel panelState={{ countryAnalytics: true } as PanelState} onToggleLayer={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mineral supply' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Who buys graphite, natural from China' })).toBeTruthy()
+    expect(screen.queryByRole('columnheader', { name: /Missing after the cut/ })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Assumed cut/), { target: { value: '30' } })
+    expect(screen.getByRole('columnheader', { name: /Missing after the cut/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('rowheader', { name: /South Korea/ }))
+    expect(screen.getByText(/With the assumed 30% cut/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Show on map/ }))
+    const [meta, rows] = m.showDerivedOnMap.mock.calls[0]
+    expect(meta.id).toBe('derived:mineral:2504:CN')
+    expect(rows.every((r: { iso3: string; value: number }) => /^[A-Z]{3}$/.test(r.iso3) && r.value > 0 && r.value <= 100)).toBe(true)
+  })
+
+  it('rejects an impossible cut and switches to a real supplier when the mineral changes', () => {
+    render(<ExposurePanel />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mineral supply' }))
+    fireEvent.change(screen.getByLabelText(/Assumed cut/), { target: { value: '130' } })
+    expect(screen.getByRole('status').textContent).toContain('at most 100%')
+    fireEvent.change(screen.getByLabelText('Mineral'), { target: { value: '2605' } })
+    expect(screen.getByRole('heading', { name: /Who buys cobalt ore from / })).toBeTruthy()
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1)
+  })
 })

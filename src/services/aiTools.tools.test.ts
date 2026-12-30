@@ -374,6 +374,15 @@ describe('exposure', () => {
     expect((await run('exposure', ['tariff', 'China'])).text).toMatch(/demand, supply or oil/)
     expect((await run('exposure', ['demand', 'Atlantis'])).text).toMatch(/not a partner/)
   })
+  it('traces a mineral cut for every traded form, in amounts, and refuses what the data lacks', async () => {
+    const r = await run('exposure', ['mineral', 'China', 'graphite', '30'])
+    expect(r.text).toContain('HS 2504')
+    expect(r.text).toContain('HS 380110')
+    expect(r.text).toMatch(/assumed cut removes US\$/)
+    expect(r.chart?.kind === 'rank' && r.chart.items.length).toBeGreaterThan(0)
+    expect((await run('exposure', ['mineral', 'China', 'unobtainium'])).text).toMatch(/no traded mineral matches/)
+    expect((await run('exposure', ['mineral', 'China'])).text).toMatch(/a mineral is required/)
+  })
 })
 
 describe('nowcast', () => {

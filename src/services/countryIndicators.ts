@@ -17,7 +17,7 @@ const WB_BASE = 'https://api.worldbank.org/v2'
 export type IndicatorGroup =
   | 'Economy' | 'Trade & finance' | 'Population' | 'Military & conflict' | 'Energy & resources' | 'Innovation' | 'Society & infrastructure'
 export type ScaleKind = 'linear' | 'log' | 'symlog'
-export type IndicatorSource = 'World Bank' | 'Our World in Data' | 'Ember' | 'UN Comtrade and World Bank (computed)'
+export type IndicatorSource = 'World Bank' | 'Our World in Data' | 'Ember' | 'UN Comtrade and World Bank (computed)' | 'UN Comtrade (computed)'
 
 export interface IndicatorMeta {
   id: string

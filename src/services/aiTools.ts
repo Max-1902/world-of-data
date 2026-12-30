@@ -115,6 +115,27 @@ function needCountry(arg: string | undefined): { iso2: string; name: string } {
   return { iso2, name: nameOf(iso2) }
 }
 
+/** The mineral half of the exposure tool. A name like "graphite" covers several traded forms, so the largest few are traced. */
+async function mineralExposure(args: string[]) {
+  const supplier = needCountry(args[1])
+  const query = (args[2] ?? '').trim()
+  if (!query) throw new ToolError('a mineral is required, e.g. exposure|mineral|China|graphite')
+  // the trade snapshot is only needed here, so it stays out of the analyst's own bundle
+  const [{ findProducts, suppliersOf, usgsFacts, MINERAL_PRODUCTS, MINERAL_TRADE }, { summarizeMineral, traceMineral }] = await Promise.all([import('./mineralTrade'), import('../utils/mineralExposure')])
+  const found = findProducts(query)
+  if (!found.length) throw new ToolError(`no traded mineral matches "${query}"; known: ${MINERAL_PRODUCTS.map(p => p.label).join(', ')}`)
+  const sold = found.filter(p => suppliersOf(p).some(s => s.iso2 === supplier.iso2)).slice(0, 3)
+  if (!sold.length) throw new ToolError(`no importer reports buying ${query} from ${supplier.name} above ${MINERAL_TRADE.minShare}% of its imports`)
+  const size = args[3] != null && args[3].trim() !== '' && Number.isFinite(Number(args[3])) ? Number(args[3]) : undefined
+  const traced = sold.map(p => traceMineral(p, supplier.iso2, nameOf, usgsFacts(p, supplier.iso2), MINERAL_TRADE.minShare, size))
+  return {
+    title: traced.length === 1 ? traced[0].title : `Who buys ${query} from ${supplier.name}`,
+    source: `UN Comtrade imports as reported by the buyer (retrieved ${MINERAL_TRADE.retrieved}) and USGS Mineral Commodity Summaries 2026; computed in the browser`,
+    text: traced.map(t => summarizeMineral(t, traced.length > 1 ? 6 : 10)).join('\n\n'),
+    chart: { kind: 'rank' as const, unit: `US$m, ${sold[0].label}`, items: traced[0].rows.slice(0, 12).map(r => ({ label: r.name, value: r.usd / 1e6, text: `US$${n1(r.usd / 1e6)}m` })) },
+  }
+}
+
 const optCountry = (arg: string | undefined) => (arg && arg.trim() ? needCountry(arg) : null)
 
 const n0 = (v: number) => Math.round(v).toLocaleString('en-US')
@@ -678,11 +699,12 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'exposure',
-    usage: '[DATA:exposure|demand|China] · [DATA:exposure|supply|China] · [DATA:exposure|oil|Strait of Hormuz] — optional 4th arg: assumed size in %',
-    describe: 'Shock exposure (Shock Exposure panel): which of 45 economies a fall in a buyer\'s demand, a cut in a supplier\'s goods, or an oil chokepoint disruption reaches, as % of their GDP, with each step labelled observed or assumption. UN Comtrade + World Bank GDP; first-order, goods only.',
+    usage: '[DATA:exposure|demand|China] · [DATA:exposure|supply|China] · [DATA:exposure|oil|Strait of Hormuz] — optional 4th arg: assumed size in %. Minerals: [DATA:exposure|mineral|China|graphite|30] (supplier, mineral, optional assumed cut in %)',
+    describe: 'Shock exposure (Shock Exposure panel). Mineral: who buys one mineral from one supplier, in US$, tonnes and share of their imports. Otherwise: which of 45 economies a fall in a buyer\'s demand, a cut in a supplier\'s goods, or an oil chokepoint disruption reaches, as % of their GDP, with each step labelled observed or assumption. UN Comtrade + World Bank GDP; first-order, goods only.',
     async run(args) {
       const kind = (args[0] ?? '').trim().toLowerCase()
-      if (kind !== 'demand' && kind !== 'supply' && kind !== 'oil') throw new ToolError('first argument must be demand, supply or oil')
+      if (kind === 'mineral') return mineralExposure(args)
+      if (kind !== 'demand' && kind !== 'supply' && kind !== 'oil') throw new ToolError('first argument must be demand, supply or oil, or mineral')
       const target = (args[1] ?? '').trim()
       if (!target) throw new ToolError(kind === 'oil' ? 'a chokepoint name is required' : 'a partner country is required')
       const size = args[2] != null && args[2].trim() !== '' && Number.isFinite(Number(args[2])) ? Number(args[2]) : undefined

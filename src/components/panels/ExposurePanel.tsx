@@ -6,14 +6,16 @@ import { CHOKEPOINTS, EIA_CHOKEPOINTS_SOURCE } from '../../services/chokepoints'
 import { countryAnalytics, showDerivedOnMap, sliceOf } from '../../services/countryAnalytics'
 import { ISO2_TO_ISO3, ISO3_TO_ISO2 } from '../../services/economies'
 import type { IndicatorMeta } from '../../services/countryIndicators'
-import { fmtRange, gdpByIso2, mapRows, partnerNames, traceExposure, type ExposureResult, type ExposureRow, type Macro, type Shock, type Step } from '../../utils/exposure'
+import { fmtRange, gdpByIso2, mapRows, partnerNames, traceExposure, type ExposureResult, type ExposureRow, type Macro, type Shock } from '../../utils/exposure'
 import { SENS_FROM, type Sensitivity } from '../../utils/sensitivity'
 import { loadSensitivities } from '../../services/exportSensitivity'
 import { useOpenMap } from '../OpenMapContext'
-import { EvidenceTag, SourceLine, StatusLabel } from '../DataLabels'
+import { StatusLabel } from '../DataLabels'
 import { Method } from './countryLookup/shared'
 import type { MapLinkProps } from './countryDataShared'
 import { ScenarioCompare, scenarioShock } from './ScenarioCompare'
+import { PathSteps } from './ExposurePath'
+import { MineralShock } from './MineralShock'
 
 const GDP_ID = 'NY.GDP.MKTP.CD'
 type Kind = Shock['kind']
@@ -22,6 +24,8 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'supply', label: 'Supply cut from…' },
   { id: 'oil', label: 'Oil chokepoint' },
 ]
+type Tab = Kind | 'mineral'
+const TABS: { id: Tab; label: string }[] = [...KINDS, { id: 'mineral', label: 'Mineral supply' }]
 const OIL_CHOKEPOINTS = CHOKEPOINTS.filter(c => c.oilFlowMbd != null)
 const PARTNERS = partnerNames(EXPOSURE_PROFILES)
 const YEAR_OF = new Map(EXPOSURE_PROFILES.map(p => [p.iso2, String(p.year)]))
@@ -48,22 +52,6 @@ function useMacro(enabled: boolean): { status: 'idle' | 'loading' | 'ready' | 'e
 
 const ppText = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)} pp`
 
-function PathSteps({ steps }: { steps: Step[] }) {
-  return (
-    <ol className="ex-path">
-      {steps.map((s, i) => (
-        <li key={i}>
-          <EvidenceTag kind={s.kind} />
-          <div>
-            <div>{s.text}</div>
-            {s.source && <SourceLine source={s.source} asOf={s.year} />}
-          </div>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 function Row({ r, rank, open, onToggle, oil, growth }: { r: ExposureRow; rank: number; open: boolean; onToggle: () => void; oil: boolean; growth: boolean }) {
   return (
     <>
@@ -84,13 +72,27 @@ function Row({ r, rank, open, onToggle, oil, growth }: { r: ExposureRow; rank: n
  * Shock Exposure: pick a shock, see which economies it reaches through sourced trade links, and inspect the path behind
  * each one — every step labelled as observed data or as an assumption the shock makes.
  */
-export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProps) {
+export default function ExposurePanel(props: MapLinkProps) {
+  const [tab, setTab] = useState<Tab>('demand')
+  return (
+    <div className="ex-panel">
+      <div className="viz-toggle ex-kinds" role="group" aria-label="Shock type">
+        {TABS.map(t => <button key={t.id} className={tab === t.id ? 'on' : ''} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
+      </div>
+      {tab === 'mineral' ? <MineralShock {...props} /> : <TradeShock {...props} kind={tab} setKind={setTab} />}
+    </div>
+  )
+}
+
+/** The shocks measured against GDP: a buyer's demand, a supplier's goods, an oil chokepoint. */
+function TradeShock({ panelState, onToggleLayer, kind, setKind }: MapLinkProps & { kind: Kind; setKind: (k: Kind) => void }) {
   const openMap = useOpenMap()
-  const [kind, setKind] = useState<Kind>('demand')
   const [partner, setPartner] = useState('China')
   const [chokeId, setChokeId] = useState(() => (OIL_CHOKEPOINTS.find(c => /hormuz/i.test(c.name)) ?? OIL_CHOKEPOINTS[0])?.id ?? '')
   const [size, setSize] = useState('')
   const [openRow, setOpenRow] = useState<string | null>(null)
+
+  useEffect(() => { setOpenRow(null) }, [kind])
 
   const gdpSlice = useSyncExternalStore(countryAnalytics.subscribe, () => sliceOf(countryAnalytics.getState(), GDP_ID))
   useEffect(() => { void countryAnalytics.load(GDP_ID) }, [])
@@ -139,11 +141,7 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
   }
 
   return (
-    <div className="ex-panel">
-      <div className="viz-toggle ex-kinds" role="group" aria-label="Shock type">
-        {KINDS.map(k => <button key={k.id} className={kind === k.id ? 'on' : ''} aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setOpenRow(null) }}>{k.label}</button>)}
-      </div>
-
+    <>
       <div className="ex-controls">
         {oil ? (
           <label>Chokepoint
@@ -220,6 +218,6 @@ export default function ExposurePanel({ panelState, onToggleLayer }: MapLinkProp
         </section>
       )}
       {gdpSlice.status === 'ready' && <ScenarioCompare scenarios={saved} gdp={gdp} onLoad={openScenario} onRemove={id => keep(saved.filter(s => s.id !== id))} />}
-    </div>
+    </>
   )
 }

@@ -101,6 +101,7 @@ Pick a shock and see which economies it reaches, through which link, and how muc
 
 - **Demand** ("X buys less") and **supply** ("supply from X is cut"): X's share of each reporter's goods exports or imports (UN Comtrade, every partner above 0.1%, `trade-partners.json`) times those flows as % of GDP.
 - **Oil chokepoint**: the chokepoint's oil flow (EIA) is stated, then an explicit assumption that a disruption moves the world oil price. Countries are ranked by net mineral-fuel trade as % of GDP. Comtrade doesn't say whose cargo uses which route, so this ranking is the same for every oil chokepoint, and the panel says so.
+- **Mineral supply** (`utils/mineralExposure.ts`, `services/mineralTrade.ts`): one supplier cuts exports of one mineral. Importers are listed by what they bought there in US$ and tonnes, and its share of their imports of that mineral. It is not scaled to GDP, because the exposure is the material and not the money, so these can't be saved as scenarios. Data: `mineral-trade.json` from `scripts/build-mineral-trade.mjs` (UN Comtrade, one entry per HS code, never summed across codes). USGS supplies output and export controls.
 - **Saved scenarios** (`services/scenarios.ts`, `ScenarioCompare.tsx`): up to four side by side, per device. Columns are separate first-order traces and are never summed.
 
 Every result is a path of steps, each tagged observed (with source and year) or assumption. A partner outside a reporter's listed top-N is only known to be below the smallest listed share, so it becomes a range, never a guessed value.

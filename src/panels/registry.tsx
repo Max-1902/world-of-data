@@ -103,8 +103,8 @@ const PANELS: PanelDef[] = [
     render: () => <DriversPanel />,
   },
   {
-    id: 'exposure', title: 'Shock Exposure', group: 'markets', section: 'exposure', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }, { name: 'EIA World Oil Transit Chokepoints', asOf: '2024 flows' }],
-    dotColor: 'orange', desc: 'Pick a shock (a buyer, a supplier, an oil chokepoint) and trace which economies it reaches, step by step',
+    id: 'exposure', title: 'Shock Exposure', group: 'markets', section: 'exposure', map: 'inline', sources: ['worldbank', { name: 'UN Comtrade and World Bank (trade snapshot)', asOf: 'retrieved 2026-12-23' }, { name: 'UN Comtrade (mineral imports)', asOf: 'retrieved 2026-12-30' }, { name: 'USGS Mineral Commodity Summaries 2026', asOf: 'retrieved 2026-12-30' }, { name: 'EIA World Oil Transit Chokepoints', asOf: '2024 flows' }],
+    dotColor: 'orange', desc: 'Pick a shock (a buyer, a supplier, an oil chokepoint, one mineral) and trace which economies it reaches, step by step',
     render: (p) => <ExposurePanel panelState={p.panelState} onToggleLayer={p.onToggleLayer} />,
   },
   {
