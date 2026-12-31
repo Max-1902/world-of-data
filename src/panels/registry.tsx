@@ -297,7 +297,7 @@ export const GROUP_SECTIONS: Record<PanelGroup, PanelSection[]> = {
   ],
   analysis: [
     { id: 'forecasts', title: 'Forecasts', desc: 'Statistical projections computed in your browser and backtested out of sample. Evidence first: these numbers are measured, not generated.' },
-    { id: 'ai', title: 'AI analyst', desc: 'A language model reasoning over the dashboard\'s live data. Inference, not evidence: in its first benchmark run (30 Dec 2026, free model) it passed every check on 3 of 12 questions, so check the results it cites.' },
+    { id: 'ai', title: 'AI analyst', desc: 'A language model reasoning over the dashboard\'s live data. Inference, not evidence: in its latest benchmark run (30 Dec 2026, free model) it passed every check on 9 of 12 questions, and one passing answer still made an unsupported claim, so check the results it cites.' },
     { id: 'explore', title: 'Explore the data', desc: 'Open-ended analysis: compare any two country indicators, study earthquake and wildfire patterns, or follow the weekly EIA gas storage data and its forecast.' },
   ],
   country: [

@@ -10,6 +10,8 @@
  *
  * Optional: BENCH_MODEL=<openrouter id>, BENCH_ONLY=<question-id,question-id>, BENCH_BASE=<dev server URL>,
  * BENCH_LOG=<json file> to keep every run (requests, results, answer, answering model) for reading the failures.
+ * BENCH_RESCORE=<a saved BENCH_LOG file> scores those answers again with the current checks: no model call, no server,
+ * nothing fetched. The report keeps the date in BENCH_DATE (the day the answers were given).
  * It runs under Vitest only to get Vite's `import.meta.env`, which the services read.
  *
  * The browser-only inputs are empty here: no crisis or flight data and both layers off, so questions about those are
@@ -20,7 +22,7 @@ import { it } from 'vitest'
 import { runAgent } from '../src/services/aiAgent'
 import { analystSystemPrompt } from '../src/services/analystTiers'
 import { buildDashboardContext, DEFAULT_MODEL, type DSMessage } from '../src/services/openrouter'
-import { BENCH_QUESTIONS, renderReport, scoreRun, type BenchScore } from '../src/services/analystBench'
+import { BENCH_QUESTIONS, renderReport, scoreRun, type BenchRun, type BenchScore } from '../src/services/analystBench'
 
 const OUT = process.env.BENCH_OUT
 const LOG = process.env.BENCH_LOG
@@ -33,6 +35,18 @@ it('runs the analyst benchmark', async () => {
   if (!OUT) throw new Error('set BENCH_OUT to the markdown file to write, e.g. BENCH_OUT=docs/analyst-benchmark-results.md')
   const questions = ONLY.length ? BENCH_QUESTIONS.filter(q => ONLY.includes(q.id)) : BENCH_QUESTIONS
   if (!questions.length) throw new Error(`no benchmark question matches ${ONLY.join(', ')}`)
+
+  if (process.env.BENCH_RESCORE) {
+    if (!process.env.BENCH_DATE) throw new Error('set BENCH_DATE to the day the saved answers were given')
+    const saved = JSON.parse(fs.readFileSync(process.env.BENCH_RESCORE, 'utf8')) as (BenchRun & { id: string; answeredBy?: string })[]
+    const scores = saved.map(r => {
+      const q = BENCH_QUESTIONS.find(x => x.id === r.id)
+      if (!q) throw new Error(`the saved run has an unknown question: ${r.id}`)
+      return scoreRun(q, r)
+    })
+    fs.writeFileSync(OUT, renderReport(scores, { model: [...new Set(saved.map(r => r.answeredBy ?? MODEL))].join(', '), date: process.env.BENCH_DATE }))
+    return
+  }
 
   const realFetch = globalThis.fetch
   globalThis.fetch = ((input, init) => realFetch(typeof input === 'string' && input.startsWith('/') ? BASE + input : input, init)) as typeof fetch

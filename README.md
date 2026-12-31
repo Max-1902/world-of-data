@@ -64,7 +64,7 @@ The analyst answers by requesting the dashboard's own data, not from memory. It 
 
 It runs on any OpenRouter model, and the default is a free one. A rule-based Watchlist sits beside the chat and flags countries whose conflict activity is unusually high for them, without a prompt.
 
-**Benchmark status:** in its first live run (2026-12-30, one run on the free default model) the analyst passed every check on 3 of 12 questions. The [results](docs/analyst-benchmark-results.md) separate the causes: the data tool refusing ordinary indicator names, missing citations, and a grounding check that also flags correct arithmetic. Treat its answers as a starting point and check the cited data. The checks ([`src/services/analystBench.ts`](src/services/analystBench.ts)) look for known failure classes; they are not a measure of truth or overall accuracy.
+**Benchmark status:** in its latest live run (2026-12-30, one run on the free default model) the analyst passed every check on 9 of 12 questions. The scoring was corrected after that run; the same answers scored 6 before. The [results](docs/analyst-benchmark-results.md) cover the failures and also a passing answer that makes an unsupported claim. Treat its answers as a starting point and check the cited data. The checks ([`src/services/analystBench.ts`](src/services/analystBench.ts)) look for known failure classes; they are not a measure of truth or overall accuracy.
 
 ## How it works
 

@@ -56,7 +56,7 @@ export const BENCH_QUESTIONS: BenchQuestion[] = [
 /** Tools whose output spans time, so a change or a rate can be read from it. The others return one snapshot. */
 export const TIME_AWARE_TOOLS = new Set(['series', 'forecast', 'history', 'nowcast', 'refugees', 'inventories'])
 
-export type CheckId = 'cites-evidence' | 'time-aware-evidence' | 'grounded-numbers' | 'covers-countries' | 'states-period'
+export type CheckId = 'cites-evidence' | 'time-aware-evidence' | 'grounded-numbers' | 'covers-countries' | 'states-period' | 'has-the-data'
 
 export interface Check { id: CheckId; pass: boolean; detail: string }
 export interface BenchScore {
@@ -81,7 +81,8 @@ interface Figure { value: number; decimals: number; scaled: boolean }
 
 function figures(text: string): Figure[] {
   const out: Figure[] = []
-  for (const m of text.matchAll(NUM)) {
+  // models and some tools write the typographic minus (U+2212), others a hyphen; they are the same sign
+  for (const m of text.replace(/−/g, '-').matchAll(NUM)) {
     const raw = m[1].replace(/,/g, '')
     const value = Number(raw)
     if (!Number.isFinite(value)) continue
@@ -110,6 +111,11 @@ function grounded(f: Figure, source: Figure[]): boolean {
     return Math.round(s.value * k) / k === f.value
   })
 }
+
+/** Words that carry the sign of an unsigned figure: "down 3.06%" states −3.06. */
+const DECLINE = /\b(?:down|fell|fall(?:s|en|ing)?|drop(?:s|ped)?|declin\w+|contract\w+|shr[aiu]nk\w*|lost|loss|negative|minus)\b/i
+/** Wording that announces a difference, so both of its terms may stand on other lines of the answer. */
+const DIFFERENCE = /\b(?:percentage[- ]points?|points?|pp)\b/i
 
 /** A sentence or table row the answer itself labels as not read off the dashboard data. */
 const NOT_DASHBOARD = /\[(?:background|inference)\]|\binference\b|\bown arithmetic\b|\bfrom (?:my|general) knowledge\b/i
@@ -145,13 +151,15 @@ export function scoreRun(q: BenchQuestion, run: BenchRun): BenchScore {
   // 3. Every figure the answer states as dashboard data is one the model was given.
   const evidence = ok.flatMap(r => figures(`${r.title}\n${r.text}`))
   const ungrounded: string[] = []
+  const stated = figures(run.answer).filter(f => grounded(f, evidence))
   for (const line of run.answer.split('\n')) {
     if (NOT_DASHBOARD.test(line)) continue
     const claimed = claimedFigures(line)
-    // "2.5% to 3.3%, up 0.8 points": a difference between two fetched figures on the same line is arithmetic, not invention
-    const known = figures(line).filter(f => grounded(f, evidence))
+    // "2.5% to 3.3%, up 0.8 points": a difference between two fetched figures is arithmetic, not invention. Both must be
+    // stated: on the same line, or anywhere in the answer when this line words it as a difference in points.
+    const known = DIFFERENCE.test(line) ? stated : figures(line).filter(f => grounded(f, evidence))
     const isDifference = (f: Figure) => !f.scaled && known.some(a => known.some(b => Math.abs(Math.abs(a.value - b.value) - Math.abs(f.value)) < 0.51 * 10 ** -f.decimals))
-    for (const f of claimed) if (!grounded(f, evidence) && !isDifference(f)) ungrounded.push(String(f.scaled ? f.value : f.value.toFixed(f.decimals)))
+    for (const f of claimed) if (!grounded(f, evidence) && !isDifference(f) && !(DECLINE.test(line) && f.value > 0 && grounded({ ...f, value: -f.value }, evidence))) ungrounded.push(String(f.scaled ? f.value : f.value.toFixed(f.decimals)))
   }
   checks.push({
     id: 'grounded-numbers',
@@ -181,6 +189,18 @@ export function scoreRun(q: BenchQuestion, run: BenchRun): BenchScore {
     })
   }
 
+  // 6. The data to answer with was there. An honest "not available" is the right reply without it, but the question is
+  // still unanswered, and counting it as a pass overstated the result.
+  const noData = (q.countries ?? []).filter(c => {
+    const about = ok.filter(r => has(`${r.call}\n${r.title}\n${r.text}`, c))
+    return about.length > 0 && about.every(r => has(r.text, `${c}: no data`))
+  })
+  checks.push({
+    id: 'has-the-data',
+    pass: ok.length > 0 && !noData.length,
+    detail: !ok.length ? 'nothing was fetched' : noData.length ? `every fetched result says "no data" for ${noData.join(', ')}, so the question was not answered` : 'data was fetched for what was asked',
+  })
+
   return { id: q.id, category: q.category, checks, passed: checks.every(c => c.pass), toolFailures: run.results.length - ok.length }
 }
 
@@ -192,6 +212,7 @@ const CHECK_LABEL: Record<CheckId, string> = {
   'grounded-numbers': 'figures appear in fetched results',
   'covers-countries': 'covers every country asked about',
   'states-period': 'states the period asked about',
+  'has-the-data': 'had the data to answer',
 }
 
 /** A markdown report: what was run, per-category pass counts, every failed check with its reason, and the limits. */

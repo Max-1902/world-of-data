@@ -70,6 +70,20 @@ describe('grounded numbers', () => {
     expect(checkOf(scoreRun(q(), { answer: 'It rose from 2.5% to 3.3%, 1.4 points more (R1).', results }), 'grounded-numbers')?.pass).toBe(false)
     expect(checkOf(scoreRun(q(), { answer: 'It rose by 0.8 points (R1).', results }), 'grounded-numbers')?.pass).toBe(false)
   })
+  it('accepts a difference in points whose two figures are stated on other lines', () => {
+    const results = [result('R1', 'series', 'Spain: 2019 14.1%, 2025 10.4%')]
+    const check = (answer: string) => checkOf(scoreRun(q(), { answer, results }), 'grounded-numbers')?.pass
+    expect(check('2019: 14.1% (R1)\n2025: 10.4%, down 3.7 percentage points (R1)')).toBe(true)
+    expect(check('2019: 14.1% (R1)\n2025: 10.4%, down 3.9 percentage points (R1)')).toBe(false)
+    expect(check('2019: 14.1% (R1)\n2025: 10.4% (R1)\nWages rose 3.7% (R1)')).toBe(false)
+  })
+  it('treats both minus signs as one, and reads the sign from a word of decline, but not a flipped sign', () => {
+    const results = [result('R1', 'series', 'South Sudan -10.8%, Poland −2.0%, USO -3.06%')]
+    const check = (answer: string) => checkOf(scoreRun(q(), { answer, results }), 'grounded-numbers')?.pass
+    expect(check('South Sudan −10.8% and Poland -2.0% (R1)')).toBe(true)
+    expect(check('USO was down 3.06% (R1)')).toBe(true)
+    expect(check('South Sudan grew 10.8% (R1)')).toBe(false)
+  })
   it('ignores citation ids, years, list numbers, chart commands and small counts', () => {
     expect(grounded('1. Germany (R1)\n2. France (R1)\n[CHART:R1]\nIn 2023 and 2024 there were 3 declines (R1).').pass).toBe(true)
   })
@@ -90,6 +104,17 @@ describe('countries and period', () => {
     expect(checkOf(scoreRun(question, { answer: 'Poland and Czechia grew (R1).', results }), 'covers-countries')?.detail).toContain('never names Hungary')
     expect(checkOf(scoreRun(question, { answer: 'Poland, Czechia, Hungary (R1).', results: [result('R1', 'series', 'Poland 3.8; Czechia 5.4')] }), 'covers-countries')?.detail).toContain('no fetched result mentions Hungary')
     expect(checkOf(scoreRun(question, { answer: 'Poland, Czechia, Hungary (R1).', results }), 'covers-countries')?.pass).toBe(true)
+  })
+  it('does not count a question as answered when the fetched data is empty for a country', () => {
+    const question = q({ countries: ['France', 'Spain'] })
+    const answer = 'Only Spain is available, 105%; France has no data (R1).'
+    const empty = result('R1', 'series', 'France: no data\nSpain: 2024 105%')
+    const s = scoreRun(question, { answer, results: [empty] })
+    expect(checkOf(s, 'covers-countries')?.pass).toBe(true)
+    expect(checkOf(s, 'has-the-data')?.detail).toContain('France')
+    expect(s.passed).toBe(false)
+    expect(checkOf(scoreRun(question, { answer, results: [empty, result('R2', 'profile', 'France 110%')] }), 'has-the-data')?.pass).toBe(true)
+    expect(checkOf(scoreRun(q(), { answer, results: [] }), 'has-the-data')?.pass).toBe(false)
   })
   it('requires the period asked about to be stated', () => {
     const question = q({ period: ['2022', '2023'] })
